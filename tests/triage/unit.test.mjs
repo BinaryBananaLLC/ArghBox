@@ -29,6 +29,16 @@ const base = (q, decisions) => ({ reviewer: 'Claude', digest: '- a\n- b', decisi
 const problems = (q, v) => validateVerdicts(q, v);
 const has = (list, id, re) => list.some((p) => p.id === id && re.test(p.message));
 
+test("type corrections: the built-ins by default, each site's own types when the queue lists them", () => {
+  const q = queue();
+  assert.ok(has(problems(q, base(q, [dec(q, 10, { type: 'region' }), dec(q, 11), dec(q, 12)])).errors, 10, /must be one of idea, bug, question/));
+  const custom = { ...q, types: [{ id: 'idea', label: 'Idea' }, { id: 'region', label: 'Region' }] };
+  assert.deepEqual(problems(custom, base(custom, [dec(custom, 10, { type: 'region' }), dec(custom, 11), dec(custom, 12)])).errors, []);
+  assert.ok(has(problems(custom, base(custom, [dec(custom, 10, { type: 'bug' }), dec(custom, 11), dec(custom, 12)])).errors, 10, /must be one of idea, region/));
+  assert.match(buildPacket(custom), /- Types visitors can pick: `idea` \(Idea\), `region` \(Region\)\./);
+  assert.match(buildPacket(q), /- Types visitors can pick: `idea` \(idea\), `bug` \(bug\), `question` \(question\)\./);
+});
+
 test('a complete, valid file has no problems', () => {
   const q = queue();
   assert.deepEqual(problems(q, base(q)).errors, []);

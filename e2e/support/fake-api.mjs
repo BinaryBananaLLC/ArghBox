@@ -19,6 +19,7 @@
  *   api.set({ turnstileKey: '' })      list returns no site key
  *   api.set({ welcome: 'Hello' })      the owner's welcome text in list
  *   api.set({ contact: 'https://example.com/contact' })  list.contact (the owner's contact link)
+ *   api.set({ types: [{ id: 'region', label: 'Region' }] })  list.types (config.php "types"); add accepts only these ids
  *   api.set({ appPass: true })         list.app_pass: session {app: true} gives a pass without Turnstile
  *   api.reports                        [{id, reason, voter}] what `report` stored (one per voter and entry)
  *   api.set({ minFillMs: 2500 })       like the real server: faster adds get a silent fake success
@@ -164,7 +165,7 @@ export function createFakeApi(options = {}) {
         const voted = api.entries.filter((x) => api.voters.get(x.id)?.has(voter)).map((x) => x.id)
         return send(res, 200, {
           ok: true, site: { name: 'Demo Site' }, welcome: api.sw.welcome, version: '0.2.0', turnstile_site_key: api.sw.turnstileKey, moderation: api.sw.moderation,
-          credit: api.sw.credit, contact: api.sw.contact, app_pass: api.sw.appPass, entries: listed, tag_counts, voted,
+          credit: api.sw.credit, contact: api.sw.contact, app_pass: api.sw.appPass, types: api.sw.types || [{ id: 'idea' }, { id: 'bug' }, { id: 'question' }], entries: listed, tag_counts, voted,
         })
       }
       case 'session': {
@@ -178,7 +179,7 @@ export function createFakeApi(options = {}) {
       case 'add': {
         const title = String(body.title || '').replace(/\s+/g, ' ').trim()
         const text = String(body.body || '').trim()
-        if (!['idea', 'bug', 'question'].includes(body.type)) return error(res, 'invalid_input', { field: 'type' })
+        if (!(api.sw.types || [{ id: 'idea' }, { id: 'bug' }, { id: 'question' }]).some((t) => t.id === body.type)) return error(res, 'invalid_input', { field: 'type' })
         if (title.length < 4 || title.length > 120) return error(res, 'invalid_input', { field: 'title' })
         if (text.length > 2000) return error(res, 'invalid_input', { field: 'body' })
         const receipt = 'rcpt-' + api.nextId

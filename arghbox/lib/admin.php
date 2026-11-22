@@ -53,7 +53,7 @@ function ab_h_admin_logout(array $auth): void
 
 function ab_h_admin_me(array $auth): void
 {
-    $out = ['actor' => $auth['actor']];
+    $out = ['actor' => $auth['actor'], 'types' => ab_types_brief(ab_config())];
     if ($auth['csrf'] !== null) {
         $out['csrf'] = $auth['csrf'];
     }
@@ -121,6 +121,7 @@ function ab_svc_queue(): array
         'moderation' => $cfg['moderation'],
         'auto_apply_min_confidence' => $cfg['auto_apply_min_confidence'],
         'tags' => ab_tag_vocabulary($db, $cfg),
+        'types' => ab_types_brief($cfg),
         'pending' => $pending,
         'flagged' => $flagged,
         'published' => $published,
@@ -225,10 +226,7 @@ function ab_svc_apply(array $in, string $actor, string $reviewer): array
                 }
                 $type = null;
                 if ($wording && isset($d['type'])) {
-                    if (!is_string($d['type']) || !in_array($d['type'], AB_TYPES, true)) {
-                        throw ab_invalid('type', 'bad type');
-                    }
-                    $type = $d['type'];
+                    $type = ab_check_type($d['type']);
                 }
                 $tags = null;
                 if (array_key_exists('tags', $d) && ($action === 'publish' || $action === 'flag' || $action === 'tag')) {
@@ -343,10 +341,7 @@ function ab_h_admin_create(array $auth): void
 function ab_svc_create(array $in, string $actor): array
 {
     ab_config();
-    $type = $in['type'] ?? null;
-    if (!is_string($type) || !in_array($type, AB_TYPES, true)) {
-        throw ab_invalid('type', 'The type must be idea, bug or question.');
-    }
+    $type = ab_check_type($in['type'] ?? null);
     $title = ab_clean_title($in['title'] ?? null);
     $body = ab_clean_body($in['body'] ?? null);
     $status = $in['status'] ?? 'open';
@@ -394,10 +389,7 @@ function ab_svc_update(array $in, string $actor): array
     // Validate every field before changing anything.
     $edit = [];
     if (array_key_exists('type', $in)) {
-        if (!is_string($in['type']) || !in_array($in['type'], AB_TYPES, true)) {
-            throw ab_invalid('type', 'The type must be idea, bug or question.');
-        }
-        $edit['type'] = $in['type'];
+        $edit['type'] = ab_check_type($in['type']);
     }
     if (array_key_exists('title', $in)) {
         $edit['title'] = ab_clean_title($in['title']);
@@ -710,7 +702,8 @@ function ab_svc_entries(array $q): array
     }
     $type = ab_qstr($q, 'type');
     if ($type !== '') {
-        if (!in_array($type, AB_TYPES, true)) {
+        // any well-formed id: entries keep a type the owner later removed from the config
+        if (!preg_match('/^[a-z][a-z0-9_]{1,19}$/', $type)) {
             throw ab_invalid('type', 'Unknown type.');
         }
         $where[] = 'type = ?';

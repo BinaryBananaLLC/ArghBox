@@ -36,7 +36,7 @@ Calls from your own origin need nothing. To call the API from another origin in 
 
 Header `X-ArghBox-Voter: <voter key>` is optional. No Turnstile needed.
 
-Answer: `{ok, site: {name}, welcome, max_links, version, turnstile_site_key, moderation, credit, contact, app_pass, entries, tag_counts: [{tag, count}], voted: [id]}`. `contact` is `contact_url` from the config (`""` when unset). `app_pass` is true when the app pass is on. `entries` holds every published entry of every status, most votes first then newest, up to 500. It never contains pending, flagged, rejected, merged or private entries. `max_links` is `limits.max_links`, so the widget can validate with the same number (a link is one `http(s)://...` address or one bare `www....` address). `voted` lists the ids this voter key voted on.
+Answer: `{ok, site: {name}, welcome, max_links, version, turnstile_site_key, moderation, credit, contact, app_pass, types, entries, tag_counts: [{tag, count}], voted: [id]}`. `types` is the cleaned `types` list from the config, in order: `[{id: "idea"}, {id: "bug"}, {id: "question"}]` by default; your own types also carry `label` and `title` and may carry `placeholder`, `details` and `submit`, each a string or a `{lang: text}` map (see [configuration.md](configuration.md#your-own-types)). `contact` is `contact_url` from the config (`""` when unset). `app_pass` is true when the app pass is on. `entries` holds every published entry of every status, most votes first then newest, up to 500. It never contains pending, flagged, rejected, merged or private entries. `max_links` is `limits.max_links`, so the widget can validate with the same number (a link is one `http(s)://...` address or one bare `www....` address). `voted` lists the ids this voter key voted on.
 
 ### `POST session`
 
@@ -54,7 +54,7 @@ Body:
   "context": {"page": "/pricing", "lang": "en", "browser": "Chrome", "os": "Windows", "screen": "large"} }
 ```
 
-Rules: `title` is 4 to 120 characters (spaces collapsed), `body` up to 2000, at most `max_links` links in total. `hp` is a honeypot and must stay empty, and `elapsed_ms` is how long the form was open (too fast is treated as a bot). Bots get a fake success so they learn nothing. `context.page` must start with `/` and loses any query or hash; `screen` is `small`, `medium` or `large`. `context.app` is optional and comes from the mobile app page: `{"platform": "ios", "version": "2.3.1"}` (`platform` is `ios`, `android` or `other`; `version` is 1 to 20 characters from `0-9 A-Z a-z . _ + -`). Invalid members are dropped, never an error.
+Rules: `type` is one of the configured types (else `invalid_input` on `type`), `title` is 4 to 120 characters (spaces collapsed), `body` up to 2000, at most `max_links` links in total. `hp` is a honeypot and must stay empty, and `elapsed_ms` is how long the form was open (too fast is treated as a bot). Bots get a fake success so they learn nothing. `context.page` must start with `/` and loses any query or hash; `screen` is `small`, `medium` or `large`. `context.app` is optional and comes from the mobile app page: `{"platform": "ios", "version": "2.3.1"}` (`platform` is `ios`, `android` or `other`; `version` is 1 to 20 characters from `0-9 A-Z a-z . _ + -`). Invalid members are dropped, never an error.
 
 Answer: `{ok, entry: <entry> + {state}, receipt}`. `state` is `pending` or `published`, depending on `moderation`. Keep the `receipt`: it lets the visitor see what happened to the entry later (`mine`). The author's own vote is counted automatically. When the author is blocked, the entry is stored as rejected (reason `abuse`) and the answer still says `state: "pending"`; the author learns nothing.
 
@@ -140,8 +140,8 @@ The public entry plus `state` (`pending`, `published`, `rejected`, `merged`, `fl
 
 | Action | Method and query | Answer |
 |---|---|---|
-| `admin.me` | GET | `{ok, actor, csrf}` |
-| `admin.queue` | GET | `{ok, site, moderation, auto_apply_min_confidence, tags, pending, flagged, published, private, reported}`: what the triage skill works from. `reported` lists published visitor entries with open reports, the oldest open report first (an auto-hidden entry is pending, so it comes in `pending` with its `reports`). Pending entries keep their `reports`, so you see why an auto-hidden entry came back |
+| `admin.me` | GET | `{ok, actor, types: [{id, label}], csrf}`: `types` are the configured types with one label each |
+| `admin.queue` | GET | `{ok, site, moderation, auto_apply_min_confidence, tags, types, pending, flagged, published, private, reported}`: what the triage skill works from. `reported` lists published visitor entries with open reports, the oldest open report first (an auto-hidden entry is pending, so it comes in `pending` with its `reports`). Pending entries keep their `reports`, so you see why an auto-hidden entry came back |
 | `admin.entry` | GET `?id=` | `{ok, entry, actions}` (the last 20 log rows for it) |
 | `admin.entries` | GET `?state=&status=&type=&source=&tag=&q=&reported=1&blocked=1&sort=newest\|oldest\|votes&limit=50&offset=0` | `{ok, total, entries}`; `q` searches titles, bodies and comments; `reported=1` keeps the reported entries: at least one open report and the state `published`, `pending` or `flagged` (rejected and merged entries are settled); `blocked=1` keeps visitor entries whose author matches an active block |
 | `admin.log` | GET `?run_id=&entry_id=&limit=100&offset=0` | `{ok, total, actions: [{id, at, actor, run_id, kind, entry_id, entry_title, summary, undone_by, undoable}]}` |

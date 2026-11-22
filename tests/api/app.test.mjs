@@ -271,7 +271,7 @@ describe('list fields', () => {
     const box = await startArghBox({ config: { contact_url: 'https://example.com/help', app_pass: true } });
     try {
       const r = await box.list();
-      assert.deepEqual(Object.keys(r.json).sort(), ['app_pass', 'contact', 'credit', 'entries', 'max_links', 'moderation', 'ok', 'site', 'tag_counts', 'turnstile_site_key', 'version', 'voted', 'welcome'].sort());
+      assert.deepEqual(Object.keys(r.json).sort(), ['app_pass', 'contact', 'credit', 'entries', 'max_links', 'moderation', 'ok', 'site', 'tag_counts', 'turnstile_site_key', 'types', 'version', 'voted', 'welcome'].sort());
       assert.equal(r.json.contact, 'https://example.com/help');
       assert.equal(r.json.app_pass, true);
     } finally {

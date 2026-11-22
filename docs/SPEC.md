@@ -37,7 +37,7 @@ fix one of them in the same change. Version 0.2.0.
 ```
 arghbox/                  the folder site owners upload, served at /arghbox/
   arghbox.js              loader: tab + JS API, < 4 KB gzipped
-  arghbox-app.js          dialog, loaded on first intent, < 22 KB gzipped
+  arghbox-app.js          dialog, loaded on first intent, < 23 KB gzipped
   arghbox-preview.js      the local preview's in-memory box, loaded only on a local dev host (section 8)
   app.html                the mobile app page: the dialog full screen, for an app's WebView (section 8b)
   app-page.js             that page's script: URL parameters, loader tag, bridges to the app, < 2 KB gzipped
@@ -93,6 +93,7 @@ Version string `0.2.0` appears in `arghbox/VERSION`, `ArghBox.version` in both J
 | `auto_apply_min_confidence` | `80` | Triage decisions below it are stored as `flag` (owner decides) |
 | `credit` | `true` | Show the small "ArghBox" credit link in the dialog |
 | `tags` | `[]` | Optional preset tags offered first to the triage AI and the owner, e.g. `['map', 'export', 'mobile']` |
+| `types` | `['idea', 'bug', 'question']` | The entry types visitors pick from, in order (see "Entry types" below) |
 | `welcome` | `''` | Short plain-text note from the owner shown at the top of the dialog (at most 500 chars), e.g. "Tell us what bugs you. We read everything and reply here." |
 | `read_token_sha256` | `''` | sha256 hex of an optional read-only token: admin GET actions, export and MCP read tools only |
 | `mcp_enabled` | `true` | Serve `mcp.php` (section 7b) |
@@ -110,6 +111,26 @@ Version string `0.2.0` appears in `arghbox/VERSION`, `ArghBox.version` in both J
 2500, `max_links` 2, `mcp_calls_per_minute` 120, `mcp_writes_per_minute` 30, `sessions_global_per_hour`
 2000, `auth_failures_global_per_hour` 500, `mine_per_hour` 120, `reports_per_hour` 10, `block_days` 90.
 Missing keys fall back to defaults (merge, do not replace).
+
+### Entry types
+
+`types` lists what visitors can send, in the order the add form shows it. An item is a built-in id
+(`'idea'`, `'bug'`, `'question'`) or an array `['id' => 'region', 'label' => 'Region', 'title' => 'Suggest a region',
+'placeholder' => 'Which region should we add?', 'details' => 'Where is it?', 'submit' => 'Suggest it']`.
+- `id`: `[a-z][a-z0-9_]{1,19}` (lowercased). Repeats and bad items are dropped; at most 8 are kept. Nothing usable
+  left means the three built-ins.
+- Texts (all optional except `label` on a custom type): `label` (the radio button and the list badge, at most 30
+  chars), `title` (the form heading, 80; defaults to `label`), `placeholder` (the title field, 120), `details` (the
+  details field, 120), `submit` (the Send button, 40; unset means "Send"). Each is a string or a map of language code
+  to string (`['en' => 'Region', 'pl' => 'Region']`); the widget picks its language, then the base language, then
+  `en`, then the first one. Invisible characters are removed and spaces collapsed.
+- A built-in may set the same texts to override its translations (e.g. `['id' => 'question', 'label' => 'Ask us']`).
+- Leaving a built-in out stops new entries of that type; old entries keep their type, stay listed and can still
+  be filtered by on the admin page. Without `bug` the dialog has no Ideas/Bugs tabs and lists every entry together.
+- Every place that takes a type (`add`, `admin.create`, `admin.update`, `admin.apply` corrections, the MCP tools)
+  accepts only configured ids: `invalid_input` "The type must be idea, bug or question." (the configured list).
+  `list` sends `types` (the cleaned items), `admin.me` and `admin.queue` send `types: [{id, label}]` (one English or
+  first label; built-ins `Idea`, `Bug`, `Question`). Exports keep the id; `jira-csv` maps custom types to `Task`.
 
 **Where config.php is found**, first match wins:
 1. `getenv('ARGHBOX_CONFIG')` (absolute path; used by tests and dev)
@@ -144,7 +165,7 @@ the `meta` table; migrations run inside a transaction on the first request after
 ```sql
 CREATE TABLE entries (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  type TEXT NOT NULL,              -- idea | bug | question
+  type TEXT NOT NULL,              -- idea | bug | question | a custom id from config "types"
   title TEXT NOT NULL,
   body TEXT NOT NULL DEFAULT '',
   title_original TEXT NOT NULL,
@@ -694,13 +715,13 @@ Attributes (all optional):
 ```js
 window.ArghBox = {
   version: '0.2.0',
-  open(options),   // options: {type: 'idea'|'bug'|'question', view: 'list'|'add'}; loads the app if needed
+  open(options),   // options: {type: 'idea'|'bug'|'question'|<custom id>, view: 'list'|'add'}; loads the app if needed
   close(),
   showTab(),       // also clears a × dismissal
   hideTab(),
 };
 ```
-- Visiting or linking to `#arghbox` (or `#arghbox-add`, `#arghbox-bug`, or `#arghbox-<id>` for
+- Visiting or linking to `#arghbox` (or `#arghbox-add`, `#arghbox-bug`, `#arghbox-add-<type>` for any type, or `#arghbox-<id>` for
   one entry's detail, used by the Atom feed) opens the dialog. The widget then removes that hash
   with `history.replaceState`, so the host's hash routing is untouched.
 - Events on `window` (`CustomEvent`): `arghbox:ready`, `arghbox:open`, `arghbox:close`,
@@ -734,7 +755,7 @@ window.ArghBox = {
   (`tools/translate.mjs` rewrites this block), and the list of available languages between
   `/* arghbox:langs:start */` and `/* arghbox:langs:end */` as `var LANGS = ["en"];`.
 
-### App (`arghbox-app.js`, < 22 KB gzipped)
+### App (`arghbox-app.js`, < 23 KB gzipped)
 - Fetches `i18n/<lang>.json` (lang matched against `LANGS`: exact, then the part before `-`,
   else `en`) and `api.php?action=list` in parallel when it mounts.
 - **Dialog**: `role="dialog"`, `aria-modal="true"`, labelled by its title, focus trapped, Esc and
@@ -788,10 +809,13 @@ window.ArghBox = {
       other → no reason)
     - the owner's public comments
   - Add:
-    - Fields: type selector (Idea / Bug / Question), title, optional details, and a honeypot
+    - Fields: type selector (the configured types, section 3; default Idea / Bug / Question; hidden when there is
+      only one; wraps onto more rows past three), title, optional details, and a honeypot
       field hidden from people and screen readers. The heading, the placeholders and the Send
       button follow the type: "Suggest an idea" / "Send idea", "Report a bug" / "Send bug report"
-      (details: "What did you do, and what happened instead?"), "Ask a question" / "Send question".
+      (details: "What did you do, and what happened instead?"), "Ask a question" / "Send question". A type's own texts
+      from the config replace these. A type a link or `open()` asks for waits for `list` (which brings the types);
+      an unknown one falls back to the first configured type.
     - The Send button says what the visitor waits for: "Checking you are human..." with a spinner
       while Turnstile runs, "Tick the box above to send" (no spinner) while Cloudflare shows its
       checkbox, then "Sending..." with a spinner.
@@ -912,13 +936,13 @@ receipts live in the WebView's localStorage, which persists per app install.
 | `version` | 1 to 20 chars of `[0-9A-Za-z._+-]`; a space is read as `+`, because an unencoded `+` arrives as a space | `context.app.version` (the app's version) |
 | `from` | a path starting with one `/` (not `//`), at most 200 chars, no `?`, `#` or whitespace | `data-page`: the app screen the feedback came from, e.g. `/settings` (default `/`) |
 | `view` | `list`, `add` | what opens first (default `list`) |
-| `type` | `idea`, `bug`, `question` | preselected type of the add form |
+| `type` | a type id (`[a-z][a-z0-9_]{1,19}`): `idea`, `bug`, `question` or a custom one | preselected type of the add form |
 | `theme` | `auto`, `light`, `dark` | `data-theme` (default `auto`) |
 | `accent` | `#rgb` or `#rrggbb` | `data-accent` |
 | `lang` | 2 to 12 chars of `[A-Za-z-]` | `data-lang` |
 | `tone` | `funny`, `neutral` | `data-tone` |
 
-A hash `#arghbox-<id>` (or `#arghbox-add`, `#arghbox-bug`) opens that view, as on the web.
+A hash `#arghbox-<id>` (or `#arghbox-add`, `#arghbox-bug`, `#arghbox-add-<type>`) opens that view, as on the web.
 
 **`app.html`**:
 - Static HTML, `<!doctype html>`, `lang="en"`, `<title>Feedback</title>`, `<meta name="robots" content="noindex">`,
@@ -1087,7 +1111,7 @@ Files: `skill/arghbox-triage/` — `SKILL.md`, `PROMPT.md`, `RULES.md`, `triage.
 
 `arghbox` on npmjs.com holds the `arghbox/` folder (without `config.php`, databases, `data/` contents, logs and `.bak` files), the triage skill, `bin/`, `index.mjs`/`index.d.ts`, `tools/install.mjs` and `tools/new-secrets.mjs`. It has no runtime dependencies. `package.json`, `arghbox/VERSION`, `lib/version.php` and the CHANGELOG heading always carry the same version (`tests/tools/package.test.mjs`). `.github/workflows/release.yml` publishes a version only when the owner runs it (Actions, Release, Run workflow, or a pushed `vX.Y.Z` tag). The tag is the only input: every job writes its version into the files with `tools/set-version.mjs` (package.json and the lockfile, `arghbox/VERSION`, `lib/version.php`, the widget headers and constants, docs and tests; CHANGELOG `## [Unreleased]` becomes the dated section used as the release notes), and after npm published, a last job commits the same change back to the branch (not for pre-releases). It refuses a tag older than package.json, a version already on npm and an already published release, builds the zips and the npm tarball with build provenance attestations, creates the GitHub Release (draft first, then published), and publishes to npm with `--provenance` (`--tag next` for pre-release versions). It runs no tests. `publishConfig` has no `provenance`, so a local `npm publish` works too.
 | `tools/translate.mjs <lang...> [--paid] [--all]` | **Owner only, paid** (Azure OpenAI). Translates missing or changed keys of `arghbox/i18n/en.json` into `i18n/<lang>.json`, updates the LABELS and LANGS blocks in `arghbox.js`. Reads `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY`, `AZURE_OPENAI_DEPLOYMENT` from the environment or the git-ignored `.secrets/azure-openai.json`. Without `--paid` it only prints what it would send and costs nothing. Agents never run it with `--paid`. |
-| `tools/check-size.mjs` | Fails when `arghbox.js` > 4 KB, `arghbox-app.js` > 22 KB or `app-page.js` > 2 KB gzipped. |
+| `tools/check-size.mjs` | Fails when `arghbox.js` > 4 KB, `arghbox-app.js` > 23 KB or `app-page.js` > 2 KB gzipped. |
 | `tools/render-art.mjs` | Renders the PNG art (favicons into `art/brand/`, social card, README banner) from `art/` sources with Playwright. |
 | `tools/build-pages.mjs [--out <dir>] [--serve [--port 8790]]` | Builds the GitHub Pages demo into `dist/pages/`: `demo/` plus the browser files of `arghbox/` (no PHP), the admin shell taken from `admin/index.php` as `arghbox/admin/index.html`, and `demo/backend.js` added before the widget, admin and app page scripts (it answers `api.php` in the browser; admin password `demo`). `--serve` serves it under `/ArghBox/` like GitHub Pages (`npm run demo`). `.github/workflows/demo.yml` publishes it after each successful Release run, or when run by hand. |
 | `tools/capture.mjs` | Takes the README screenshots of the real widget and admin page (on the demo page) with Playwright into `docs/images/`. |

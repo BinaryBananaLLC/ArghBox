@@ -21,6 +21,7 @@ function ab_config_defaults(): array
         'auto_apply_min_confidence' => 80,
         'credit' => true,
         'tags' => [],
+        'types' => AB_BUILTIN_TYPES,
         'welcome' => '',
         'read_token_sha256' => '',
         'mcp_enabled' => true,
@@ -50,6 +51,98 @@ function ab_config_defaults(): array
             'block_days' => 90,
         ],
     ];
+}
+
+const AB_BUILTIN_TYPES = ['idea', 'bug', 'question'];
+// The texts a type may set, with their longest length. Each is a string or ['en' => ..., 'pl' => ...].
+const AB_TYPE_TEXTS = ['label' => 30, 'title' => 80, 'placeholder' => 120, 'details' => 120, 'submit' => 40];
+
+/**
+ * The entry types visitors can pick (SPEC section 3, "Entry types"), in order. An item is a built-in id ('idea', 'bug', 'question') or an
+ * array ['id' => 'region', 'label' => 'Region', 'title' => ..., 'placeholder' => ..., 'details' => ..., 'submit' => ...].
+ * A built-in may override its texts; a custom type needs a label (its title defaults to the label). Bad or repeated
+ * items are dropped, at most 8 are kept, and an empty result means the three built-ins.
+ */
+function ab_clean_types($v): array
+{
+    $out = [];
+    foreach (is_array($v) ? $v : [] as $item) {
+        if (is_string($item)) {
+            $item = ['id' => $item];
+        }
+        $id = is_array($item) && is_string($item['id'] ?? null) ? strtolower(trim($item['id'])) : '';
+        if (!preg_match('/^[a-z][a-z0-9_]{1,19}$/', $id) || isset($out[$id])) {
+            continue;
+        }
+        $t = ['id' => $id];
+        foreach (AB_TYPE_TEXTS as $k => $max) {
+            $s = ab_clean_type_text($item[$k] ?? null, $max);
+            if ($s !== null) {
+                $t[$k] = $s;
+            }
+        }
+        if (!in_array($id, AB_BUILTIN_TYPES, true)) {
+            if (!isset($t['label'])) {
+                continue;
+            }
+            $t += ['title' => $t['label']];
+        }
+        $out[$id] = $t;
+        if (count($out) === 8) {
+            break;
+        }
+    }
+    return $out ? array_values($out) : array_map(static fn(string $id): array => ['id' => $id], AB_BUILTIN_TYPES);
+}
+
+/** One type text: a string, or a map of language code => string. Returns null when nothing usable is left. */
+function ab_clean_type_text($v, int $max)
+{
+    $one = static function ($s) use ($max): string {
+        if (!is_string($s) || preg_match('//u', $s) !== 1) {
+            return '';
+        }
+        return ab_truncate(trim(preg_replace('/\s+/u', ' ', ab_strip_invisible($s)) ?? ''), $max);
+    };
+    if (!is_array($v)) {
+        $s = $one($v);
+        return $s === '' ? null : $s;
+    }
+    $map = [];
+    foreach ($v as $lang => $s) {
+        $lang = strtolower(trim((string)$lang));
+        if (preg_match('/^[a-z]{2,3}(-[a-z0-9]{2,8})*$/', $lang) && ($s = $one($s)) !== '') {
+            $map[$lang] = $s;
+        }
+    }
+    return $map ?: null;
+}
+
+/** The configured type ids, in order. */
+function ab_type_ids(): array
+{
+    return array_column(ab_config()['types'], 'id');
+}
+
+/** Throws invalid_input unless $v is a configured type id. */
+function ab_check_type($v): string
+{
+    $ids = ab_type_ids();
+    if (!is_string($v) || !in_array($v, $ids, true)) {
+        $last = array_pop($ids);
+        throw ab_invalid('type', 'The type must be ' . ($ids ? implode(', ', $ids) . ' or ' : '') . $last . '.');
+    }
+    return $v;
+}
+
+/** [{id, label}] with one English (or first) label each, for the admin page and the triage AI. */
+function ab_types_brief(array $cfg): array
+{
+    $names = ['idea' => 'Idea', 'bug' => 'Bug', 'question' => 'Question'];
+    return array_map(static function (array $t) use ($names): array {
+        $l = $t['label'] ?? ($names[$t['id']] ?? $t['id']);
+        return ['id' => $t['id'], 'label' => is_array($l) ? ($l['en'] ?? reset($l)) : $l];
+    }, $cfg['types']);
 }
 
 function ab_document_root(): string
@@ -150,6 +243,7 @@ function ab_config_load(): ?array
     $cfg['report_hide_at'] = is_numeric($cfg['report_hide_at']) ? max(0, min(100, (int)$cfg['report_hide_at'])) : 3;
     $cfg['app_pass'] = $cfg['app_pass'] === true;
     $cfg['limits']['block_days'] = max(1, (int)$cfg['limits']['block_days']);
+    $cfg['types'] = ab_clean_types($cfg['types']);
     $cfg['welcome'] = ab_truncate(trim(is_string($cfg['welcome']) ? $cfg['welcome'] : ''), 500);
     $cfg['read_token_sha256'] = strtolower((string)$cfg['read_token_sha256']);
     $cfg['auto_apply_min_confidence'] = (int)$cfg['auto_apply_min_confidence'];

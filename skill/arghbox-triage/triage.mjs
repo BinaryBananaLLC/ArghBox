@@ -14,6 +14,8 @@ import { fileURLToPath } from 'node:url';
 export const TAG_RE = /^[a-z0-9][a-z0-9-]{1,23}$/;
 export const ACTIONS = ['publish', 'reject', 'merge', 'flag', 'tag', 'keep'];
 export const TYPES = ['idea', 'bug', 'question'];
+// The site's types (config.php "types"): the built-ins above unless the owner changed them.
+export const typesOf = (queue) => (Array.isArray(queue?.types) && queue.types.length ? queue.types : TYPES.map((id) => ({ id, label: id })));
 export const REJECT_REASONS = ['spam', 'abuse', 'off_topic', 'test', 'unclear', 'other'];
 
 const NO_REPORTED_DECISION = 'No decision for this reported entry (keep or reject).';
@@ -184,6 +186,7 @@ export function buildPacket(queue, { now = Date.now(), only = null, slice = null
   L.push('## Settings', '');
   L.push(`- Confidence threshold: ${threshold}. A publish, reject or merge decision below it is turned into a flag for the owner.`);
   L.push(`- Moderation mode: ${queue.moderation || 'pending'}`);
+  L.push(`- Types visitors can pick: ${typesOf(queue).map((t) => `\`${t.id}\` (${oneLine(String(t.label ?? t.id))})`).join(', ')}. A corrected "type" must be one of these.`);
   const byType = {};
   for (const e of allPending) byType[e.type] = (byType[e.type] || 0) + 1;
   const typeText = Object.entries(byType).map(([t, n]) => `${n} ${t}`).join(', ');
@@ -296,6 +299,7 @@ export function validateVerdicts(queue, verdicts) {
     return { errors, warnings };
   }
   const threshold = queue.auto_apply_min_confidence ?? 80;
+  const types = typesOf(queue).map((t) => t.id);
   const pending = new Map((queue.pending || []).map((e) => [e.id, e]));
   const published = new Map((queue.published || []).map((e) => [e.id, e]));
   const flagged = new Map((queue.flagged || []).map((e) => [e.id, e]));
@@ -356,7 +360,7 @@ export function validateVerdicts(queue, verdicts) {
     if (typeof d.reason !== 'string' || len(d.reason) < 1 || len(d.reason) > 500) err(id, '"reason" must be 1 to 500 characters.');
     if (d.title !== undefined && d.title !== null && (typeof d.title !== 'string' || len(d.title) < 4 || len(d.title) > 120)) err(id, '"title" must be 4 to 120 characters (or left out).');
     if (d.title_en !== undefined && d.title_en !== null && (typeof d.title_en !== 'string' || len(d.title_en) > 200)) err(id, '"title_en" must be at most 200 characters.');
-    if (d.type !== undefined && d.type !== null && !TYPES.includes(d.type)) err(id, `"type" must be one of ${TYPES.join(', ')}.`);
+    if (d.type !== undefined && d.type !== null && !types.includes(d.type)) err(id, `"type" must be one of ${types.join(', ')}.`);
 
     if (d.action === 'reject') {
       if (!REJECT_REASONS.includes(d.reject_reason)) err(id, `A reject needs "reject_reason": ${REJECT_REASONS.join(', ')}.`);

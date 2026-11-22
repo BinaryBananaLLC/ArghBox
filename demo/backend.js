@@ -20,6 +20,7 @@
   var SITE_KEY = '1x00000000000000000000AA'; // Cloudflare's always-passes test key
 
   var TYPES = ['idea', 'bug', 'question'];
+  var TYPE_LABELS = [{ id: 'idea', label: 'Idea' }, { id: 'bug', label: 'Bug' }, { id: 'question', label: 'Question' }];
   var STATES = ['pending', 'published', 'rejected', 'merged', 'flagged', 'private'];
   var REJECT_REASONS = ['spam', 'abuse', 'off_topic', 'test', 'unclear', 'other'];
   var REPORT_REASONS = ['spam', 'abusive', 'off_topic', 'other'];
@@ -590,7 +591,7 @@
     }
     return {
       site: { name: cfg.site_name }, welcome: cfg.welcome, max_links: cfg.max_links, version: VERSION, turnstile_site_key: SITE_KEY,
-      moderation: cfg.moderation, credit: cfg.credit, contact: cfg.contact, app_pass: true, entries: entries, tag_counts: tagCounts, voted: voted
+      moderation: cfg.moderation, credit: cfg.credit, contact: cfg.contact, app_pass: true, types: TYPES.map(function (id) { return { id: id }; }), entries: entries, tag_counts: tagCounts, voted: voted
     };
   }
 
@@ -760,7 +761,7 @@
     return {};
   }
   function hMe(st, req, auth) {
-    var out = { actor: auth.actor };
+    var out = { actor: auth.actor, types: TYPE_LABELS };
     if (auth.csrf !== null) out.csrf = auth.csrf;
     return out;
   }
@@ -794,6 +795,7 @@
       moderation: cfg.moderation,
       auto_apply_min_confidence: cfg.auto_apply_min_confidence,
       tags: tagVocabulary(st),
+      types: TYPE_LABELS,
       pending: inState('pending').sort(byCreated).map(function (e) { return adminEntry(st, e, ctx); }),
       flagged: inState('flagged').sort(byCreated).map(function (e) { return adminEntry(st, e, ctx); }),
       published: inState('published').sort(function (a, b) { return b.votes - a.votes || b.id - a.id; }).map(function (e) {
@@ -831,7 +833,7 @@
     }
     var type = qstr(q, 'type');
     if (type !== '') {
-      if (TYPES.indexOf(type) < 0) throw invalid('type', 'Unknown type.');
+      if (!/^[a-z][a-z0-9_]{1,19}$/.test(type)) throw invalid('type', 'Unknown type.');
       rows = rows.filter(function (e) { return e.type === type; });
     }
     var source = qstr(q, 'source');
@@ -1150,7 +1152,7 @@
           checkLinks(title, '', cfg.max_links);
         }
         if (wording && isSet(d.type)) {
-          if (TYPES.indexOf(d.type) < 0) throw invalid('type', 'bad type');
+          if (TYPES.indexOf(d.type) < 0) throw invalid('type', 'The type must be idea, bug or question.');
           type = d.type;
         }
         if (has(d, 'tags') && (action === 'publish' || action === 'flag' || action === 'tag')) tags = cleanTags(d.tags);

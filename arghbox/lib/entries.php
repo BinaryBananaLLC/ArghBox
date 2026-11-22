@@ -2,7 +2,6 @@
 declare(strict_types=1);
 defined('ARGHBOX_BOOT') || exit;
 
-const AB_TYPES = ['idea', 'bug', 'question'];
 const AB_STATES = ['pending', 'published', 'rejected', 'merged', 'flagged', 'private'];
 const AB_REJECT_REASONS = ['spam', 'abuse', 'off_topic', 'test', 'unclear', 'other'];
 const AB_REPORT_REASONS = ['spam', 'abusive', 'off_topic', 'other'];

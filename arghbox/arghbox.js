@@ -16,14 +16,14 @@
 
   function matchLang(want, list) {
     want = String(want || '').toLowerCase().replace('_', '-');
-    function find(w) { return list.filter(function (l) { return l.toLowerCase() === w; })[0]; }
+    function find(w) { return list.find(function (l) { return l.toLowerCase() == w; }); }
     return find(want) || find(want.split('-')[0]) || 'en';
   }
   function parseHash(hash) {
-    var m = /^#arghbox(?:-(add|bug|[0-9]+))?$/i.exec(hash || '');
+    var m = /^#arghbox(?:-(add(-[a-z]\w{1,19})?|bug|\d+))?$/i.exec(hash);
     if (!m) return null;
     var k = m[1] && m[1].toLowerCase();
-    return k === 'add' ? { view: 'add', type: 'idea' } : k === 'bug' ? { view: 'add', type: 'bug' } : { view: 'list', id: +k || 0 };
+    return k > 'a' ? { view: 'add', type: k == 'add' ? 'idea' : k.replace('add-', '') } : { view: 'list', id: +k || 0 };
   }
 
   var CSS = '.ab{all:initial;font:600 14px/1.2 var(--arghbox-font,system-ui,sans-serif);--ac:var(--arghbox-accent,#e8553d);--acs:color-mix(in srgb,var(--ac) 78%,#000)}' +
@@ -52,7 +52,7 @@
   function paintTab() {
     var h = !forced && (tabOff || memDismiss || (preview && !ls('arghbox:preview')) || (narrow && narrow.matches) || +ls('arghbox:hidden') > Date.now());
     tw.hidden = h;
-    if (shown !== !h) {
+    if (shown != !h) {
       shown = !h;
       host.setAttribute('data-tab', shown ? 'shown' : 'hidden');
       emit('arghbox:tab', { visible: shown });
@@ -80,21 +80,21 @@
     attach();
     var from = document.activeElement;
     while (from && from.shadowRoot && from.shadowRoot.activeElement) from = from.shadowRoot.activeElement;
-    if (!from || from === document.body) from = tabBtn;
+    if (!from || from == document.body) from = tabBtn;
     var me = ++seq;
     tabBtn.setAttribute('aria-busy', 'true');
     return loadApp().then(function (app) {
-      if (me !== seq) return;
+      if (me != seq) return;
       ctl = ctl || app.mount(shadow, cfg);
       ctl.open(o || {}, from);
     }).catch(function () {
-      if (me !== seq) return;
+      if (me != seq) return;
       var m = shadow.querySelector('.m') || tw.appendChild(document.createElement('div'));
       m.className = 'm';
       m.setAttribute('role', 'alert');
       m.textContent = 'Could not load. Are you offline?';
       setTimeout(function () { m.remove(); }, 7000);
-    }).then(function () { if (me === seq) tabBtn.removeAttribute('aria-busy'); });
+    }).then(function () { if (me == seq) tabBtn.removeAttribute('aria-busy'); });
   }
 
   function go(r) {
@@ -113,8 +113,8 @@
     var p = ev.composedPath(), i, a, r;
     for (i = 0; i < p.length; i++) {
       a = p[i];
-      if (a.tagName === 'A') {
-        r = a.target != '_blank' && a.href.split('#')[0] === location.href.split('#')[0] && parseHash(a.hash);
+      if (a.tagName == 'A') {
+        r = a.target != '_blank' && a.href.split('#')[0] == location.href.split('#')[0] && parseHash(a.hash);
         if (r) { ev.preventDefault(); go(r); }
         return;
       }
@@ -130,14 +130,14 @@
     var base = src.replace(/[^\/?#]*([?#].*)?$/, '');
     var v = (/[?&]v=([^&#]*)/.exec(src) || [0, VERSION])[1];
     var lang = matchLang(data('lang', document.documentElement.lang), LANGS);
-    var pos = data('position') === 'left' ? 'left' : 'right';
+    var pos = data('position') == 'left' ? 'left' : 'right';
     var off = Math.min(90, Math.max(10, parseFloat(data('offset', 50)) || 50));
     var label = data('label', LABELS[lang] || LABELS.en);
     var pol;
     try { pol = trustedTypes && trustedTypes.createPolicy('arghbox', { createScriptURL: function (u) { return u; } }); } catch (e) { }
     days = parseFloat(data('dismiss-days', 30));
-    tabOff = data('tab') === 'off';
-    preview = data('preview') === 'on';
+    tabOff = data('tab') == 'off';
+    preview = data('preview') == 'on';
     var mw = parseFloat(data('tab-min-width', 0));
     narrow = mw > 0 && matchMedia('(max-width:' + (mw - 0.02) + 'px)');
 
@@ -145,8 +145,8 @@
     cfg = {
       api: data('api', base + 'api.php'), base: base, ver: v,
       appUrl: base + 'arghbox-app.js?v=' + v, lang: lang, wrap: wrap, theme: data('theme', 'auto'),
-      tone: data('tone') === 'neutral' ? 'neutral' : 'funny', position: pos, z: parseInt(data('z'), 10) || 2147483000,
-      credit: data('credit') !== 'off', page: data('page', ''), nonce: script.nonce,
+      tone: data('tone') == 'neutral' ? 'neutral' : 'funny', position: pos, z: parseInt(data('z')) || 2147483000,
+      credit: data('credit') != 'off', page: data('page', ''), nonce: script.nonce,
       su: function (u) { return pol ? pol.createScriptURL(u) : u; }
     };
 
@@ -177,7 +177,7 @@
     tabBtn.onpointerenter = tabBtn.onfocus = function () {
       if (!prefetched) { prefetched = 1; fetch(cfg.appUrl, { credentials: 'omit', mode: 'no-cors' }).catch(function () {}); }
     };
-    if (data('closable') !== 'off') {
+    if (data('closable') != 'off') {
       var x = tw.appendChild(document.createElement('button'));
       x.className = 'x';
       x.setAttribute('aria-label', 'Hide feedback button');

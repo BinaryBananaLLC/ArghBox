@@ -10,6 +10,7 @@
 
   /* ------------------------------------------------------------------ helpers */
 
+  // id => label; admin.me replaces it with the site's types (config.php "types")
   var TYPES = { idea: 'Idea', bug: 'Bug', question: 'Question' };
   var STATUSES = { open: 'Open', planned: 'Planned', in_progress: 'In progress', done: 'Done', declined: 'Declined' };
   var STATES = { pending: 'Pending', flagged: 'Flagged', published: 'Published', rejected: 'Rejected', merged: 'Merged', private: 'Private' };
@@ -555,7 +556,9 @@
 
     function editEl() {
       var title = h('input', { type: 'text', value: entry.title, maxlength: '120' });
-      var type = selectOf(TYPES, entry.type);
+      var types = Object.assign({}, TYPES); // keeps a type the config no longer lists
+      if (!types[entry.type]) types[entry.type] = entry.type + ' (no longer in the config)';
+      var type = selectOf(types, entry.type);
       var bodyIn = h('textarea', { rows: '4', maxlength: '2000', value: entry.body });
       var link = h('input', { type: 'text', value: entry.external_url || '', maxlength: '500', placeholder: 'https://example.atlassian.net/browse/PROJ-123', autocomplete: 'off', spellcheck: 'false' });
       var linkErr = h('p', { class: 'field-error', role: 'alert' });
@@ -791,7 +794,7 @@
   }
 
   function newTaskForm(onCreated) {
-    var type = selectOf(TYPES, 'idea');
+    var type = selectOf(TYPES, TYPES.idea ? 'idea' : Object.keys(TYPES)[0]);
     var title = h('input', { type: 'text', maxlength: '120', required: true });
     var body = h('textarea', { rows: '3', maxlength: '2000' });
     var status = selectOf(STATUSES, 'open');
@@ -1181,6 +1184,10 @@
     return api('admin.me').then(function (me) {
       if (me.csrf) csrf = me.csrf;
       S.readOnly = me.actor === 'read';
+      if (Array.isArray(me.types) && me.types.length) {
+        TYPES = {};
+        me.types.forEach(function (t) { TYPES[t.id] = t.label || t.id; });
+      }
       // The site name and the tag vocabulary come from admin.queue, which can be big and slow on a large backlog.
       // Failing to load it must never throw a signed-in owner back to the sign-in form: show the app with a retry banner.
       S.vocabFailed = false;

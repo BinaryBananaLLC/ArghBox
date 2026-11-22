@@ -99,6 +99,7 @@ function ab_h_list(): void
         'credit' => $cfg['credit'],
         'contact' => $cfg['contact_url'],
         'app_pass' => $cfg['app_pass'],
+        'types' => $cfg['types'],
         'entries' => $entries,
         'tag_counts' => $tc,
         'voted' => $voted,
@@ -160,10 +161,7 @@ function ab_h_add(): void
     ab_check_pass($in['pass'] ?? null);
     $voter = ab_voter_from($in);
 
-    $type = $in['type'] ?? null;
-    if (!is_string($type) || !in_array($type, AB_TYPES, true)) {
-        throw ab_invalid('type', 'The type must be idea, bug or question.');
-    }
+    $type = ab_check_type($in['type'] ?? null);
     $title = ab_clean_title($in['title'] ?? null);
     $body = ab_clean_body($in['body'] ?? null);
     ab_check_links($title, $body, (int)$cfg['limits']['max_links']);

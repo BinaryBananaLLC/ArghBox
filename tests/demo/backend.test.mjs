@@ -296,7 +296,7 @@ describe('admin sign-in', () => {
     assert.ok(r.json.csrf.length >= 32);
     assert.ok(b.storage.getItem('arghbox-demo:admin'));
     const me = await b.call('admin.me');
-    assert.deepEqual(me.json, { ok: true, actor: 'owner', csrf: r.json.csrf });
+    assert.deepEqual(me.json, { ok: true, actor: 'owner', types: [{ id: 'idea', label: 'Idea' }, { id: 'bug', label: 'Bug' }, { id: 'question', label: 'Question' }], csrf: r.json.csrf });
     assert.equal(b.win.ArghBoxDemo.password, 'demo');
   });
 
@@ -310,7 +310,7 @@ describe('admin sign-in', () => {
     r = await t.b.call('admin.comment', { body: { id: 1, body: 'hi' }, token: 'demo' });
     assert.equal(r.status, 200);
     const me = await t.b.call('admin.me', { token: 'demo' });
-    assert.deepEqual(me.json, { ok: true, actor: 'owner' });
+    assert.deepEqual(me.json, { ok: true, actor: 'owner', types: [{ id: 'idea', label: 'Idea' }, { id: 'bug', label: 'Bug' }, { id: 'question', label: 'Question' }] });
     const bad = await t.b.call('admin.me', { token: 'wrong' });
     assert.equal(bad.status, 401);
     assert.equal(bad.json.message, 'Sign in with a valid token.');

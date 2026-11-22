@@ -67,10 +67,11 @@ test('sortEntries top and new, splitEntries open and closed', () => {
   assert.deepEqual(ids(sp.closed), [3, 5, 1], 'done first, then declined')
 })
 
-test('tabEntries: questions live under ideas', () => {
-  const l = [{ id: 1, type: 'idea' }, { id: 2, type: 'bug' }, { id: 3, type: 'question' }]
-  assert.deepEqual(ids(H.tabEntries(l, 'ideas')), [1, 3])
+test('tabEntries: questions and custom types live under ideas; "all" (no bug type configured) lists everything', () => {
+  const l = [{ id: 1, type: 'idea' }, { id: 2, type: 'bug' }, { id: 3, type: 'question' }, { id: 4, type: 'region' }]
+  assert.deepEqual(ids(H.tabEntries(l, 'ideas')), [1, 3, 4])
   assert.deepEqual(ids(H.tabEntries(l, 'bugs')), [2])
+  assert.deepEqual(ids(H.tabEntries(l, 'all')), [1, 2, 3, 4])
 })
 
 test('plural category and string lookup with tone and plurals', () => {
@@ -209,6 +210,12 @@ test('loader helpers: language matching and hash routes', () => {
   assert.deepEqual(plain(L.parseHash('#arghbox-bug')), { view: 'add', type: 'bug' })
   assert.deepEqual(plain(L.parseHash('#ARGHBOX-BUG')), { view: 'add', type: 'bug' })
   assert.deepEqual(plain(L.parseHash('#arghbox-42')), { view: 'list', id: 42 })
+  assert.deepEqual(plain(L.parseHash('#arghbox-add-region')), { view: 'add', type: 'region' }) // a custom type (SPEC 3)
+  assert.deepEqual(plain(L.parseHash('#ArghBox-Add-Flag_change')), { view: 'add', type: 'flag_change' })
+  assert.equal(L.parseHash('#arghbox-add-'), null)
+  assert.equal(L.parseHash('#arghbox-add-x'), null)
+  assert.equal(L.parseHash('#arghbox-add-9lives'), null)
+  assert.equal(L.parseHash('#arghbox-bug-region'), null)
   assert.equal(L.parseHash('#arghbox-4x'), null)
   assert.equal(L.parseHash('#arghbox-other'), null)
   assert.equal(L.parseHash('#section-1'), null)

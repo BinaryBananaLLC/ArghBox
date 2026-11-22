@@ -319,7 +319,7 @@ function ab_mcp_tools(): array
             'description' => 'Filter entries by state, status, type, source, tag or text, sorted newest, oldest or by votes. Compact rows.',
             'schema' => ab_mcp_obj([
                 'state' => ['type' => 'string', 'enum' => $states], 'status' => ['type' => 'string', 'enum' => AB_STATUSES],
-                'type' => ['type' => 'string', 'enum' => AB_TYPES], 'source' => ['type' => 'string', 'enum' => ['visitor', 'owner']],
+                'type' => ['type' => 'string', 'enum' => ab_type_ids()], 'source' => ['type' => 'string', 'enum' => ['visitor', 'owner']],
                 'tag' => ['type' => 'string', 'maxLength' => 24], 'q' => ['type' => 'string', 'maxLength' => 200],
                 'sort' => ['type' => 'string', 'enum' => ['newest', 'oldest', 'votes']],
                 'reported' => ['type' => 'boolean', 'description' => 'Only reported entries: open reports and state published, pending or flagged.'],
@@ -528,7 +528,7 @@ function ab_mcp_tools(): array
             'title' => 'Create an owner item',
             'description' => 'Create an item of your own, a private to-do by default. public: true shows it on the board and needs mcp_allow_public_comments in config.php.',
             'schema' => ab_mcp_obj([
-                'type' => ['type' => 'string', 'enum' => AB_TYPES], 'title' => ['type' => 'string', 'minLength' => 4, 'maxLength' => 120],
+                'type' => ['type' => 'string', 'enum' => ab_type_ids()], 'title' => ['type' => 'string', 'minLength' => 4, 'maxLength' => 120],
                 'body' => ['type' => 'string', 'maxLength' => 2000], 'status' => ['type' => 'string', 'enum' => AB_STATUSES],
                 'tags' => $tagsSchema, 'public' => ['type' => 'boolean', 'description' => 'Default false.'],
             ], ['type', 'title']),

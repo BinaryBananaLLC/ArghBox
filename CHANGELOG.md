@@ -4,6 +4,15 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Added
+
+- **Your own entry types.** A new `types` setting in `config.php` lists what visitors can send. The default is still idea, bug and question; add your own (for a map site: "Suggest a region", "Report a wrong flag"), drop or reorder the built-ins, or give them new words. Each type can set its button label, form heading, placeholders and Send text, in one language or several. The web dialog, the mobile app page, the admin page, exports, the MCP tools and the triage skill all use the configured types. See `docs/configuration.md`, "Your own types".
+- `#arghbox-add-<type>` links (and `app.html?type=<type>`) open the form of any type.
+
+### Changed
+
+- The dialog script's size budget is 23 KB gzipped (was 22 KB).
+
 ## [0.2.0] - 2026-11-21
 
 No notable changes.

@@ -28,13 +28,13 @@ All parameters are optional. A value that is not valid is ignored. Encode every 
 | `version` | 1 to 20 characters from `0-9 A-Z a-z . _ + -` | Your app's version, stored with each new entry. Encode `+` as `%2B`. An unencoded `+` arrives as a space, which the page reads as `+`. |
 | `from` | A path that starts with one `/` (not `//`), at most 200 characters, no `?`, `#` or spaces | The app screen the visitor came from, for example `/settings`. It is stored as the page of the entry. Default `/`. |
 | `view` | `list`, `add` | What opens first. Default `list`. |
-| `type` | `idea`, `bug`, `question` | The type that is already selected on the add form. |
+| `type` | `idea`, `bug`, `question` or one of [your own types](configuration.md#your-own-types) | The type that is already selected on the add form. |
 | `theme` | `auto`, `light`, `dark` | Default `auto`: follows the phone. Use `light` or `dark` to match your app. |
 | `accent` | `#rgb` or `#rrggbb` | The accent colour. Write `#` as `%23` in the URL. |
 | `lang` | 2 to 12 letters or `-`, for example `pl` | The language of the board. Default: the phone's language. |
 | `tone` | `funny`, `neutral` | The wording. Default `funny`. |
 
-A link such as `app.html#arghbox-add` or `#arghbox-bug` opens the add form, and `#arghbox-12` opens entry 12, like on the web.
+A link such as `app.html#arghbox-add`, `#arghbox-bug` or `#arghbox-add-region` (a type of your own) opens the add form, and `#arghbox-12` opens entry 12, like on the web.
 
 The page needs no setup in `config.php`. Turnstile works on it as it does on your site (see below). Optionally set `contact_url` so the board shows a "Contact" link, which the stores ask for (see the checklist).
 

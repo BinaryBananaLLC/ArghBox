@@ -137,6 +137,9 @@ Publish real ideas, bug reports and questions about the site, including grumpy o
     data is a bug even when it is phrased as a wish ("the folder names are lost, I need them
     as a property").
   - `question`: "how do I", "why does", "is it possible".
+  - The site may have its own types (the packet's Settings list them, e.g. `region` for "add
+    this region"). Use one when the entry is plainly that kind; else the closest built-in.
+    Never use a type the packet does not list.
 - **Title**: you may clean it up. Fix typos and capitals, drop "please", "pls" and "!!!", and
   make it short and specific (ideally under 80 characters). Keep the visitor's language and
   meaning, and never translate it. A vague title ("Problem", "Idea") with a clear text: write

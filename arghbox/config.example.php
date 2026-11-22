@@ -98,6 +98,13 @@ return [
     // Optional preset tags offered first to the triage AI and to you, e.g. ['map', 'export', 'mobile'].
     'tags' => [],
 
+    // What visitors can send, in the order the form shows it (at most 8). Built-ins: 'idea', 'bug', 'question'.
+    // Add your own with an id (a-z, 0-9, _), a label and optional texts; any text may be ['en' => ..., 'de' => ...]:
+    //   ['id' => 'region', 'label' => 'Region', 'title' => 'Suggest a region',
+    //    'placeholder' => 'Which region should we add?', 'details' => 'Where is it?', 'submit' => 'Suggest it'],
+    // Link to one with #arghbox-add-region. See docs/configuration.md, "Your own types".
+    'types' => ['idea', 'bug', 'question'],
+
     // Rate limits and form checks. Missing keys use these defaults.
     'limits' => [
         'entries_per_hour' => 5,

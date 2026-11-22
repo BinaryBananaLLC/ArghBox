@@ -96,6 +96,7 @@
   "add.submit.idea": "Send idea",
   "add.submit.bug": "Send bug report",
   "add.submit.question": "Send question",
+  "add.submit": "Send",
   "add.checking": "Checking you are human...",
   "add.verify": "Tick the box above to send",
   "add.sending": "Sending...",

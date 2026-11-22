@@ -27,6 +27,7 @@ A PHP file that returns an array. `arghbox/config.example.php` documents every k
 | `credit` | `true` | Show the small "Powered by ArghBox" link, with the ArghBox logo, in the dialog footer. It links to ArghBox.com. |
 | `tags` | `[]` | Preset tags offered first to the triage AI and to you, for example `['map', 'export', 'mobile']`. |
 | `welcome` | `''` | A short plain-text note from you at the top of the dialog (up to 500 characters). |
+| `types` | `['idea', 'bug', 'question']` | What visitors can send, in order. Add your own types or drop built-ins: see [Your own types](#your-own-types). |
 | `mcp_enabled` | `true` | Serve `mcp.php` (see [mcp.md](mcp.md)). |
 | `triage_public_writes` | `false` | Let the triage token (the AI, over REST or MCP) put new text on the public board: public comments, public tasks, publishing entries and rewriting published titles or texts. Off, it can still triage (publish or reject pending entries through `apply`, status, tags, merges, links) and write private notes. Old name `mcp_allow_public_comments` is still accepted. |
 | `turnstile_hostnames` | `[]` | Hostnames a Turnstile token may be issued for, besides the host of `site_url`. Tokens also must carry the action `arghbox` when Cloudflare reports one. The check is skipped with Cloudflare's test keys. |
@@ -35,6 +36,36 @@ A PHP file that returns an array. `arghbox/config.example.php` documents every k
 | `report_hide_at` | `3` | A published visitor entry that this many different people (different IP hashes) have reported is hidden until you review it (it waits as pending; "Put it back" on the admin page publishes it again and dismisses the reports). `0` never hides automatically. A whole number from 0 to 100. |
 | `app_pass` | `false` | For mobile apps whose WebView cannot pass Turnstile: hand out a pass without the human check. A weaker protection, so it is off by default. Read [mobile.md](mobile.md#the-app_pass-fallback) first. |
 | `limits` | see below | Rate limits and form checks. |
+
+### Your own types
+
+Out of the box visitors send an idea, a bug or a question. Add the kinds of posts your site gets, drop the ones it
+does not, or reorder them. For example, a map site that takes requests for new regions and flag fixes:
+
+```php
+'types' => [
+    'idea', 'bug', 'question',
+    ['id' => 'region', 'label' => 'Region', 'title' => 'Suggest a region',
+     'placeholder' => 'Which region should we add?', 'details' => 'Where is it? A link to a map helps.',
+     'submit' => 'Suggest it'],
+    ['id' => 'flag', 'label' => 'Flag', 'title' => 'Report a wrong flag',
+     'placeholder' => 'Which flag is wrong?', 'details' => 'What should it look like? A link to a source helps.'],
+],
+```
+
+- `id`: 2 to 20 characters, `a-z`, `0-9` and `_`, starting with a letter. It is stored with each entry.
+- `label`: the button on the form and the badge in the list. Required for your own types.
+- `title` (the form heading, default: the label), `placeholder` (the title field), `details` (the details field) and
+  `submit` (the Send button, default "Send") are optional.
+- Any text can be one string, or one per language: `'label' => ['en' => 'Region', 'de' => 'Region']`.
+- A built-in can keep its id and take new words: `['id' => 'question', 'label' => 'Ask us']`.
+- At most 8 types. Past three, the form wraps them onto more rows; a single type hides the picker.
+- Entries of your types show in the Ideas tab with their label as a badge. Without `bug` the dialog has no tabs.
+- Leaving a type out later stops new posts of it; the old ones stay, with their type.
+- Link straight to a type's form with `#arghbox-add-<id>` (`<a href="#arghbox-add-region">Suggest a region</a>`),
+  `ArghBox.open({ view: 'add', type: 'region' })`, or `app.html?view=add&type=region` in a mobile app.
+- The triage AI sees your types in its packet and may correct an entry to one of them. If a label alone does not
+  say what a type is for, say it in `about`.
 
 ### `limits`
 
@@ -100,7 +131,7 @@ All attributes are optional.
 
 The tab is only one way in. Any page can open the same dialog from its own buttons, for example an icon in your header next to your other contact icons, or a "Share an idea" button on your About or Contact page.
 
-- A link or a visit to `#arghbox` opens the dialog. `#arghbox-add` opens the add form, `#arghbox-bug` starts a bug report, and `#arghbox-<id>` opens one entry (the Atom feed links use this). The widget removes the hash again, so the URL stays clean. Links need no JavaScript, work in Markdown (`[Share an idea](#arghbox-add)`) and still work when they are clicked before the widget has loaded. They must open in the same tab (no `target="_blank"`).
+- A link or a visit to `#arghbox` opens the dialog. `#arghbox-add` opens the add form, `#arghbox-bug` starts a bug report, `#arghbox-add-<type>` opens the form of any type (such as one of [your own types](#your-own-types)), and `#arghbox-<id>` opens one entry (the Atom feed links use this). The widget removes the hash again, so the URL stays clean. Links need no JavaScript, work in Markdown (`[Share an idea](#arghbox-add)`) and still work when they are clicked before the widget has loaded. They must open in the same tab (no `target="_blank"`).
 - From JavaScript: `ArghBox.open({ type: 'bug', view: 'add' })`, `ArghBox.close()`, `ArghBox.showTab()` and `ArghBox.hideTab()`. Before the deferred script has run, `ArghBox` is not there yet, so links are the safer choice for content that shows at once.
 - Events on `window`: `arghbox:ready`, `arghbox:open`, `arghbox:close`, `arghbox:add`, `arghbox:vote`, `arghbox:dismiss` and `arghbox:tab`. They never carry visitor text.
 

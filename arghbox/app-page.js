@@ -20,7 +20,7 @@
   s.setAttribute('data-tab', 'off');
   [['page', p('from', /^\/(?!\/)[^?#\s]{0,199}$/) || '/'], ['theme', theme], ['accent', accent], ['lang', p('lang', /^[A-Za-z-]{2,12}$/)], ['tone', p('tone', /^(funny|neutral)$/)]]
     .forEach(function (a) { if (a[1]) s.setAttribute('data-' + a[0], a[1]); });
-  var routed = /^#arghbox(-(add|bug|\d+))?$/i.test(w.location.hash), view = p('view', /^(list|add)$/), type = p('type', /^(idea|bug|question)$/);
+  var routed = /^#arghbox(-(add(-[a-z]\w{1,19})?|bug|\d+))?$/i.test(w.location.hash), view = p('view', /^(list|add)$/), type = p('type', /^[a-z][a-z0-9_]{1,19}$/);
   w.addEventListener('arghbox:ready', function () { if (!routed) w.ArghBox.open({ view: view || 'list', type: type || undefined }); });
 
   // Messages to the native app, to every bridge that exists. The detail never holds visitor text.
