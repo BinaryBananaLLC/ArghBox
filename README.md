@@ -116,6 +116,7 @@ Upgrading is then `npm install --save-dev arghbox@latest`. For the `?v=` in the 
 - **Private by design.** No cookies, no emails, no raw IP addresses stored.
 - **Fits your site.** Under 4 KB to load. Light and dark themes, your colours, full screen on phones, works with a keyboard and screen readers. [Options](docs/configuration.md)
 - **Moderation tools.** A Report button on every entry, auto-hide after 3 reports, block an author, undo anything.
+- **Know right away.** A free ping on your phone ([ntfy](https://ntfy.sh)), in Discord, Slack, Telegram or Google Chat, or by email, for each new entry or once a day. No cron job. [Notifications](docs/notifications.md)
 
 ### In your mobile app too
 
@@ -191,7 +192,7 @@ The first release came out in November 2026. It has unit and end-to-end tests, a
 - More than one admin login, with roles for a team
 - Email updates for voters when their idea ships
 - Several boards for different products in one install
-- Webhooks, and importing from other feedback tools
+- Signed webhooks for every change, and importing from other feedback tools
 - Hosting without PHP (see "Will it work on my site?")
 
 Need one of these? Tell us what's missing on the [Feedback tab at ArghBox.com](https://arghbox.com/#arghbox), and we'll be happy to look into it. Or build it with us: ArghBox is open source, and [pull requests are welcome](CONTRIBUTING.md).

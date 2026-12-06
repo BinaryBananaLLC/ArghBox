@@ -2,6 +2,8 @@
 
 Your data is yours. You can export it any time from the admin page (the **Export** menu) or the API, and you can connect the box to the tools you already use.
 
+To get a ping on your phone or in your chat when a visitor sends something, see [notifications.md](notifications.md): ntfy, Discord, Slack, Telegram, Google Chat, email or any JSON webhook, plus a daily summary.
+
 ## Export formats
 
 | Format | What you get | Good for |
@@ -56,4 +58,4 @@ Use it as:
 
 - A weekly Claude Code session: "summarise what was asked this week" using the read token.
 - A scheduled export to a backup folder using the read token and `curl`.
-- Webhooks are on the roadmap.
+- Notifications to ntfy, Discord, Slack, Telegram, Google Chat, email or a JSON webhook: [notifications.md](notifications.md). Signed webhooks for every change (status, comments) are on the roadmap.

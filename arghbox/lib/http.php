@@ -122,6 +122,93 @@ function ab_log_error(string $line): void
     }
 }
 
+/**
+ * POST $body to $url. Returns ['status' => HTTP status or 0 when nothing answered, 'body' => string, 'detail' => string for
+ * error.log]. curl when present (ARGHBOX_NO_CURL=1 forces the stream fallback, for tests); redirects are not followed.
+ */
+function ab_http_post(string $url, string $body, array $headers, int $timeout): array
+{
+    if (function_exists('curl_init') && getenv('ARGHBOX_NO_CURL') !== '1') {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => $body,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => $timeout,
+            CURLOPT_CONNECTTIMEOUT => $timeout,
+            CURLOPT_HTTPHEADER => $headers,
+            CURLOPT_FOLLOWLOCATION => false,
+        ]);
+        $raw = curl_exec($ch);
+        $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $detail = 'curl: ' . (curl_errno($ch) !== 0 ? 'error ' . curl_errno($ch) . ' ' . curl_error($ch) : 'no error') . ', HTTP ' . $status;
+        // The handle is released when it goes out of scope (curl_close() is deprecated since PHP 8.5).
+        unset($ch);
+        return ['status' => $status, 'body' => is_string($raw) ? $raw : '', 'detail' => $detail];
+    }
+    $ctx = stream_context_create(['http' => [
+        'method' => 'POST',
+        'header' => implode("\r\n", $headers) . "\r\n",
+        'content' => $body,
+        'timeout' => $timeout,
+        'ignore_errors' => true,
+        'follow_location' => 0,
+    ]]);
+    $raw = @file_get_contents($url, false, $ctx);
+    $line = isset($http_response_header[0]) ? (string)$http_response_header[0] : '';
+    $status = preg_match('~^HTTP/\S+\s+(\d{3})~', $line, $m) ? (int)$m[1] : 0;
+    $last = error_get_last();
+    $detail = 'stream: ' . ($line !== '' ? $line : 'no response') . ($raw === false && $last !== null ? ', ' . $last['message'] : '');
+    return ['status' => $status, 'body' => is_string($raw) ? $raw : '', 'detail' => $detail];
+}
+
+/** @return array<int,callable> */
+function &ab_after_queue(): array
+{
+    static $q = [];
+    return $q;
+}
+
+/** Run $fn after the answer has gone to the client (notifications). Errors are logged, never shown. */
+function ab_after_response(callable $fn): void
+{
+    $q = &ab_after_queue();
+    $q[] = $fn;
+}
+
+/** Shutdown step: hand the answer to the client, then run the queued work. */
+function ab_run_after_response(): void
+{
+    $q = &ab_after_queue();
+    if (!$q) {
+        return;
+    }
+    $tasks = $q;
+    $q = [];
+    $err = error_get_last();
+    if ($err !== null && in_array($err['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR], true)) {
+        return;
+    }
+    ignore_user_abort(true);
+    if (function_exists('fastcgi_finish_request')) {
+        @fastcgi_finish_request();
+    } elseif (function_exists('litespeed_finish_request')) {
+        @litespeed_finish_request();
+    } else {
+        @flush();
+    }
+    if (function_exists('set_time_limit')) {
+        @set_time_limit(90);
+    }
+    foreach ($tasks as $fn) {
+        try {
+            $fn();
+        } catch (Throwable $e) {
+            ab_log_error('after response: ' . get_class($e) . ': ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine());
+        }
+    }
+}
+
 function ab_boot(): void
 {
     ini_set('display_errors', '0');
@@ -158,6 +245,7 @@ function ab_boot(): void
             echo '{"ok":false,"error":"server_error","message":"Something went wrong on the server."}';
         }
     });
+    register_shutdown_function('ab_run_after_response');
 }
 
 function ab_handle_throwable(Throwable $e): void

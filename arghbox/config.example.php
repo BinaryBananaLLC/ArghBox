@@ -95,6 +95,25 @@ return [
     // still wait for review, but votes are then limited only by the per-IP caps. Leave false unless you ship the box in an app.
     'app_pass' => false,
 
+    // Notifications, free (see docs/notifications.md). Up to 5 URLs per list; nothing is sent while a list is empty.
+    // ArghBox knows the service from the URL:
+    //   'https://ntfy.sh/arghbox-<long random topic>'                       push to the ntfy app on your phone, no account
+    //   'https://discord.com/api/webhooks/...'                                a Discord channel
+    //   'https://hooks.slack.com/services/...'                                a Slack channel
+    //   'https://chat.googleapis.com/v1/spaces/...'                           a Google Chat space
+    //   'https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat id>'   a Telegram chat
+    //   'mailto:you@example.com'                                              email through your host's PHP mail()
+    //   any other URL                                                         JSON (n8n, Zapier, Make, Home Assistant, Gotify...)
+    // Long form: ['url' => '...', 'format' => 'ntfy', 'token' => '...'] (token is sent as "Authorization: Bearer").
+    // A ping for each new visitor entry (at most limits.notify_per_hour an hour):
+    'notify' => [],
+    // One summary a day, sent with the first request after notify_daily_hour, only when something is new:
+    'notify_daily' => [],
+    'notify_daily_hour' => 8,
+    'notify_timezone' => 'UTC',              // e.g. 'Europe/Warsaw', 'America/New_York'
+    // Sender for mailto: targets, a mailbox on your domain helps them stay out of spam: 'ArghBox <feedback@example.com>'.
+    'notify_from' => '',
+
     // Optional preset tags offered first to the triage AI and to you, e.g. ['map', 'export', 'mobile'].
     'tags' => [],
 
@@ -122,5 +141,6 @@ return [
         'mine_per_hour' => 120,                   // "your arghs" lookups per visitor per hour
         'reports_per_hour' => 10,                 // reports per network address per hour
         'block_days' => 90,                       // how long a blocked author stays blocked
+        'notify_per_hour' => 12,                  // instant notification pings per hour for the whole site
     ],
 ];

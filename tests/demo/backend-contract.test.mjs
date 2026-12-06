@@ -73,6 +73,8 @@ async function scenario(api) {
   await step('dismiss', 'admin.dismiss_reports', { admin: true, body: { id: a.entry.id } });
   await step('unblock', 'admin.unblock', { admin: true, body: { id: c.entry.id } });
   await step('stats', 'admin.stats', { admin: true });
+  await step('notify test', 'admin.notify_test', { admin: true, body: {} });
+  await step('notify test signed out', 'admin.notify_test', { body: {} });
   await step('runs', 'admin.runs', { admin: true });
   const log = (await step('log', 'admin.log', { admin: true, query: { limit: '50' } })).json;
   const edit = await api.call('admin.update', { admin: true, body: { id: b.entry.id, status: 'planned' } });

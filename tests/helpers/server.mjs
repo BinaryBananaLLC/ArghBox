@@ -36,7 +36,7 @@ export function writeConfig(file, cfg) {
   fs.writeFileSync(file, `<?php\nreturn json_decode(<<<'JSON'\n${JSON.stringify(cfg)}\nJSON\n, true);\n`);
 }
 
-export async function startArghBox({ config = {}, noConfig = false, env = {}, turnstile = true, workers = 1 } = {}) {
+export async function startArghBox({ config = {}, noConfig = false, env = {}, turnstile = true, workers = 1, ini = {} } = {}) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'arghbox-test-'));
   const dataDir = path.join(tmp, 'data');
   fs.mkdirSync(dataDir, { recursive: true });
@@ -69,6 +69,7 @@ export async function startArghBox({ config = {}, noConfig = false, env = {}, tu
     php = await startPhpServer({
       docroot: ARGHBOX_DIR,
       env: { ARGHBOX_CONFIG: configPath, ARGHBOX_DATA_DIR: '', ...env },
+      ini,
     });
   } catch (e) {
     if (fake) await fake.stop();
@@ -79,7 +80,7 @@ export async function startArghBox({ config = {}, noConfig = false, env = {}, tu
   const extra = [];
   try {
     for (let i = 1; i < workers; i++) {
-      extra.push(await startPhpServer({ docroot: ARGHBOX_DIR, env: { ARGHBOX_CONFIG: configPath, ARGHBOX_DATA_DIR: '', ...env } }));
+      extra.push(await startPhpServer({ docroot: ARGHBOX_DIR, env: { ARGHBOX_CONFIG: configPath, ARGHBOX_DATA_DIR: '', ...env }, ini }));
     }
   } catch (e) {
     await Promise.all([php, ...extra].map((p) => p.stop()));

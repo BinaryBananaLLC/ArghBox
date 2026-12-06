@@ -850,7 +850,7 @@ function ab_svc_runs(int $limit): array
 
 function ab_h_admin_stats(array $auth): void
 {
-    ab_ok(ab_svc_stats());
+    ab_ok(ab_svc_stats() + ['notify' => ab_notify_status(ab_config())]);
 }
 
 function ab_svc_stats(): array

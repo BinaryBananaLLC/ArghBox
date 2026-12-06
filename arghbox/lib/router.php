@@ -69,6 +69,7 @@ function ab_admin_routes(): array
         'admin.dismiss_reports' => ['POST', 'ab_h_admin_dismiss_reports'],
         'admin.block' => ['POST', 'ab_h_admin_block'],
         'admin.unblock' => ['POST', 'ab_h_admin_unblock'],
+        'admin.notify_test' => ['POST', 'ab_h_admin_notify_test'],
     ];
 }
 
@@ -87,6 +88,8 @@ function ab_dispatch(): void
     }
 
     $cfg = ab_config();
+    // The daily summary has no cron: it goes out after the first request past its hour (SPEC section 7c).
+    ab_notify_daily_hook($cfg);
     $isAdmin = strpos($action, 'admin.') === 0;
     $routes = $isAdmin ? ab_admin_routes() : ab_public_routes();
     $origin = (string)($_SERVER['HTTP_ORIGIN'] ?? '');

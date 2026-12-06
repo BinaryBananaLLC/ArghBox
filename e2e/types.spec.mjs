@@ -9,7 +9,7 @@ const REGION = {
   details: 'Where is it? A map link helps.', submit: 'Suggest it',
 }
 const FLAG = { id: 'flag', label: { de: 'Flagge', fr: 'Drapeau' }, title: 'A flag is wrong' } // no English: the first one
-const TRUESIZE = [{ id: 'idea' }, { id: 'bug' }, { id: 'question', label: 'Ask us' }, REGION, FLAG]
+const MAP_SITE = [{ id: 'idea' }, { id: 'bug' }, { id: 'question', label: 'Ask us' }, REGION, FLAG]
 
 function region(o = {}) {
   return {
@@ -23,7 +23,7 @@ async function openAdd(page, servers, hash = '#arghbox-add') {
 }
 
 test('the add form offers the configured types in order, with the owner\'s texts', async ({ page, servers, api }) => {
-  api.set({ types: TRUESIZE })
+  api.set({ types: MAP_SITE })
   await openAdd(page, servers)
   const group = panel(page).getByRole('radiogroup', { name: 'What is it?' })
   await expect(group.getByRole('radio')).toHaveCount(5)
@@ -52,7 +52,7 @@ test('the add form offers the configured types in order, with the owner\'s texts
 })
 
 test('sending a custom type posts its id; the arghbox:add event says it', async ({ page, servers, api }) => {
-  api.set({ types: TRUESIZE, moderation: 'publish' })
+  api.set({ types: MAP_SITE, moderation: 'publish' })
   await page.addInitScript(() => { window.__adds = []; window.addEventListener('arghbox:add', (e) => window.__adds.push(e.detail)) })
   await openAdd(page, servers, '#arghbox-add-region')
   await expect(panel(page).locator('h2')).toHaveText('Suggest a region')
@@ -65,7 +65,7 @@ test('sending a custom type posts its id; the arghbox:add event says it', async 
 })
 
 test('the list shows a custom type as a badge with its label, under Ideas; a renamed question keeps its badge', async ({ page, servers, api }) => {
-  api.set({ types: TRUESIZE })
+  api.set({ types: MAP_SITE })
   api.entries.push(region())
   await page.goto(hostUrl(servers, 'plain', {}, '#arghbox'))
   await expect(card(page, 'Add Greenland')).toBeVisible()
@@ -95,19 +95,19 @@ test('without a bug type there are no tabs and every entry is listed; one type h
 })
 
 test('a #arghbox-add-<type> link waits for a slow list; an unknown type falls back to the first one', async ({ page, servers, api }) => {
-  api.set({ types: TRUESIZE, slowMs: 700 })
+  api.set({ types: MAP_SITE, slowMs: 700 })
   await openAdd(page, servers, '#arghbox-add-region')
   await expect(panel(page).locator('h2')).toHaveText('Suggest a region')
   await expect(page).toHaveURL(/plain\.html(\?[^#]*)?$/) // the hash is removed
 
-  api.set({ types: TRUESIZE, slowMs: 0 })
+  api.set({ types: MAP_SITE, slowMs: 0 })
   await openAdd(page, servers, '#arghbox-add-nope')
   await expect(panel(page).locator('h2')).toHaveText('Suggest an idea')
   await expect(panel(page).getByLabel('Idea')).toBeChecked()
 })
 
 test('ArghBox.open({view: "add", type}) and in-page links pick a custom type', async ({ page, servers, api }) => {
-  api.set({ types: TRUESIZE })
+  api.set({ types: MAP_SITE })
   await page.goto(hostUrl(servers, 'plain'))
   await page.evaluate(() => window.ArghBox.open({ view: 'add', type: 'flag' }))
   await expect(panel(page).locator('h2')).toHaveText('A flag is wrong')
@@ -123,7 +123,7 @@ test('ArghBox.open({view: "add", type}) and in-page links pick a custom type', a
 })
 
 test('the mobile app page opens the form of a custom type from ?type=', async ({ page, servers, api }) => {
-  api.set({ types: TRUESIZE })
+  api.set({ types: MAP_SITE })
   await page.goto(`${servers.siteUrl}/arghbox/app.html?view=add&type=region&platform=ios`)
   await expect(panel(page).locator('h2')).toHaveText('Suggest a region')
   await page.goto(`${servers.siteUrl}/arghbox/app.html#arghbox-add-flag`)

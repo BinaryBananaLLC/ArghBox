@@ -884,6 +884,7 @@
             run.digest ? h('p', { class: 'pre digest', text: run.digest }) : h('p', { class: 'muted', text: 'No digest.' }),
             h('p', null, button('Show its actions', function () { showLog({ run: run.id }); }, 'small'))
           ] : h('p', { class: 'muted', text: 'No triage run yet. Ask Claude Code to “empty the ArghBox”.' })),
+        notifyPanel(st.notify),
         connectPanel());
     }, function (err) {
       if (token !== renderToken) return;
@@ -896,6 +897,69 @@
       if (counts[k]) ul.appendChild(h('li', null, chip(k + ' ' + counts[k], k === 'skipped' ? 'muted' : '')));
     });
     return ul;
+  }
+
+  /* ------------------------------------------------------------ notifications */
+
+  var NOTIFY_FORMATS = { ntfy: 'ntfy', discord: 'Discord', slack: 'Slack', telegram: 'Telegram', google_chat: 'Google Chat', json: 'Webhook', email: 'Email' };
+  var NOTIFY_EVENTS = { entry: 'a new entry', hidden: 'a hidden entry', digest: 'the daily summary', test: 'a test' };
+  var NOTIFY_DOCS = 'https://github.com/BinaryBananaLLC/ArghBox/blob/main/docs/notifications.md';
+
+  /** One line per result: "ntfy · ntfy.sh/abcd…: sent" or the service's error. */
+  function notifyResults(results) {
+    return h('ul', { class: 'notify-results' }, results.map(function (r) {
+      return h('li', { class: r.ok ? 'ok' : 'bad', 'data-ok': r.ok ? '1' : '0' },
+        h('strong', { text: (NOTIFY_FORMATS[r.format] || r.format) + ' · ' + r.target + ': ' }),
+        r.ok ? 'sent' : r.error || 'failed');
+    }));
+  }
+
+  /** Dashboard card: where notifications go (masked by the server), how the last sending went, and a test button. */
+  function notifyPanel(n) {
+    var docs = h('a', { href: NOTIFY_DOCS, target: '_blank', rel: 'noopener', text: 'How to set it up' });
+    if (!n || (!n.instant.length && !n.daily.length)) {
+      return h('section', { class: 'card notify', 'data-notify': 'off' },
+        h('h2', { text: 'Notifications' }),
+        h('p', null, 'Get a ping on your phone or in your chat when a visitor sends something: ntfy, Discord, Slack, Telegram, Google Chat, email or any webhook. Free, no account needed for ntfy.'),
+        h('p', { class: 'muted small' }, 'Add ', h('code', { text: 'notify' }), ' (each new entry) or ', h('code', { text: 'notify_daily' }),
+          ' (one summary a day) to config.php. ', docs, '.'));
+    }
+    var rows = [];
+    n.instant.forEach(function (t) { rows.push(['Each new entry', t]); });
+    n.daily.forEach(function (t) { rows.push(['Daily at ' + n.daily_at, t]); });
+    var lastEl = h('div', { class: 'notify-last' });
+    function drawLast(last) {
+      var failed = last ? last.results.filter(function (r) { return !r.ok; }) : [];
+      fill(lastEl, last
+        ? [h('p', { class: 'muted small' }, 'Last sent: ', time(last.at), ' (' + (NOTIFY_EVENTS[last.event] || last.event) + '), ',
+          failed.length ? h('span', { class: 'bad-text', text: plural(failed.length, 'target') + ' failed.' }) : 'delivered.'),
+        failed.length ? notifyResults(failed) : null]
+        : h('p', { class: 'muted small', text: 'Nothing sent yet.' }));
+    }
+    drawLast(n.last);
+    var out = h('div', { class: 'notify-out', role: 'status' });
+    var btn = null;
+    if (!S.readOnly) {
+      btn = button('Send a test', function () {
+        btn.disabled = true;
+        fill(out, h('p', { class: 'muted small', text: 'Sending...' }));
+        api('admin.notify_test', { body: {} }).then(function (r) {
+          var bad = r.results.filter(function (x) { return !x.ok; }).length;
+          fill(lastEl);
+          fill(out, h('p', { class: 'notice ' + (bad ? 'bad' : 'ok'), text: bad ? plural(bad, 'target') + ' failed. The service said:' : 'Sent. Check your phone or chat.' }), notifyResults(r.results));
+        }, function (err) {
+          fill(out, h('p', { class: 'notice bad', text: errText(err) }));
+        }).then(function () { btn.disabled = false; });
+      }, 'small');
+    }
+    return h('section', { class: 'card notify', 'data-notify': 'on' },
+      h('h2', { text: 'Notifications' }),
+      h('ul', { class: 'notify-list' }, rows.map(function (r) {
+        return h('li', null, chip(r[0]), ' ', h('span', { text: (NOTIFY_FORMATS[r[1].format] || r[1].format) + ' · ' + r[1].target }));
+      })),
+      lastEl,
+      h('p', { class: 'row' }, btn, h('span', { class: 'muted small' }, 'Pings pause after ' + n.per_hour + ' an hour. ', docs, '.')),
+      out);
   }
 
   /** A text box with a Copy button. */

@@ -33,6 +33,11 @@ function ab_config_defaults(): array
         'contact_url' => '',
         'report_hide_at' => 3,
         'app_pass' => false,
+        'notify' => [],
+        'notify_daily' => [],
+        'notify_daily_hour' => 8,
+        'notify_timezone' => 'UTC',
+        'notify_from' => '',
         'limits' => [
             'entries_per_hour' => 5,
             'votes_per_hour' => 60,
@@ -49,8 +54,109 @@ function ab_config_defaults(): array
             'mine_per_hour' => 120,
             'reports_per_hour' => 10,
             'block_days' => 90,
+            'notify_per_hour' => 12,
         ],
     ];
+}
+
+const AB_NOTIFY_FORMATS = ['ntfy', 'discord', 'slack', 'telegram', 'google_chat', 'json', 'email'];
+const AB_NOTIFY_MAX_TARGETS = 5;
+
+/**
+ * Clean a `notify` or `notify_daily` list (SPEC section 7c). An item is a URL string or ['url' => ..., 'format' => ...,
+ * 'token' => ...]; a single string counts as a list of one. Returns [targets, ignored] where a target is
+ * ['url', 'format', 'token', 'address'] and ignored counts the items that were dropped as unusable.
+ */
+function ab_clean_notify_targets($v): array
+{
+    if (is_string($v)) {
+        $v = $v === '' ? [] : [$v];
+    }
+    $out = [];
+    $ignored = 0;
+    foreach (is_array($v) ? $v : [] as $item) {
+        $t = ab_clean_notify_target($item);
+        if ($t === null || count($out) >= AB_NOTIFY_MAX_TARGETS) {
+            $ignored++;
+            continue;
+        }
+        $out[] = $t;
+    }
+    return [$out, $ignored];
+}
+
+function ab_clean_notify_target($item): ?array
+{
+    if (is_string($item)) {
+        $item = ['url' => $item];
+    }
+    if (!is_array($item) || !is_string($item['url'] ?? null)) {
+        return null;
+    }
+    $url = trim($item['url']);
+    if ($url === '' || strlen($url) > 2000 || preg_match('/[\s\p{Cc}]/u', $url) !== 0) {
+        return null;
+    }
+    $format = is_string($item['format'] ?? null) ? strtolower(trim($item['format'])) : '';
+    $token = is_string($item['token'] ?? null) ? trim($item['token']) : '';
+    if ($token !== '' && preg_match('/^[\x21-\x7E]{1,500}$/', $token) !== 1) {
+        return null;
+    }
+    if (strncasecmp($url, 'mailto:', 7) === 0) {
+        $addr = rawurldecode(substr($url, 7));
+        if (filter_var($addr, FILTER_VALIDATE_EMAIL) === false || ($format !== '' && $format !== 'email')) {
+            return null;
+        }
+        return ['url' => 'mailto:' . $addr, 'format' => 'email', 'token' => '', 'address' => $addr];
+    }
+    $p = parse_url($url);
+    if (!is_array($p) || !in_array(strtolower((string)($p['scheme'] ?? '')), ['http', 'https'], true) || empty($p['host'])) {
+        return null;
+    }
+    if ($format === '') {
+        $format = ab_notify_detect_format(strtolower((string)$p['host']), (string)($p['path'] ?? ''));
+    }
+    if ($format === 'email' || !in_array($format, AB_NOTIFY_FORMATS, true)) {
+        return null;
+    }
+    return ['url' => $url, 'format' => $format, 'token' => $token, 'address' => ''];
+}
+
+/** Which service a webhook URL belongs to, from its host. Anything unknown gets the generic JSON body. */
+function ab_notify_detect_format(string $host, string $path): string
+{
+    if ($host === 'ntfy.sh' || strncmp($host, 'ntfy.', 5) === 0) {
+        return 'ntfy';
+    }
+    if (in_array($host, ['discord.com', 'discordapp.com', 'ptb.discord.com', 'canary.discord.com'], true) && strncmp($path, '/api/webhooks/', 14) === 0) {
+        return 'discord';
+    }
+    if ($host === 'hooks.slack.com') {
+        return 'slack';
+    }
+    if ($host === 'api.telegram.org') {
+        return 'telegram';
+    }
+    if ($host === 'chat.googleapis.com') {
+        return 'google_chat';
+    }
+    return 'json';
+}
+
+/** notify_from: '' or a valid address, optionally with a display name ("Name <me@example.com>"). Returns [name, address]. */
+function ab_clean_notify_from($v): array
+{
+    if (!is_string($v) || trim($v) === '' || preg_match('/[\r\n\p{Cc}]/u', $v) !== 0 || strlen($v) > 300) {
+        return ['', ''];
+    }
+    $v = trim($v);
+    $name = '';
+    $addr = $v;
+    if (preg_match('/^(.*)<([^<>\s]+)>$/u', $v, $m)) {
+        $name = trim(str_replace('"', '', $m[1]));
+        $addr = $m[2];
+    }
+    return filter_var($addr, FILTER_VALIDATE_EMAIL) === false ? ['', ''] : [$name, $addr];
 }
 
 const AB_BUILTIN_TYPES = ['idea', 'bug', 'question'];
@@ -243,6 +349,31 @@ function ab_config_load(): ?array
     $cfg['report_hide_at'] = is_numeric($cfg['report_hide_at']) ? max(0, min(100, (int)$cfg['report_hide_at'])) : 3;
     $cfg['app_pass'] = $cfg['app_pass'] === true;
     $cfg['limits']['block_days'] = max(1, (int)$cfg['limits']['block_days']);
+    $cfg['limits']['notify_per_hour'] = max(1, min(1000, (int)$cfg['limits']['notify_per_hour']));
+    // Notifications (SPEC section 7c). Unusable items are dropped and counted for the health check.
+    $warn = [];
+    foreach (['notify', 'notify_daily'] as $k) {
+        [$cfg[$k], $ignored] = ab_clean_notify_targets($cfg[$k]);
+        if ($ignored > 0) {
+            $warn[] = $k . ': ' . $ignored . ($ignored === 1 ? ' item was' : ' items were') . ' ignored (not an http(s) or mailto: URL, an unknown format, a bad token, or more than ' . AB_NOTIFY_MAX_TARGETS . ' items).';
+        }
+    }
+    $hour = $cfg['notify_daily_hour'];
+    $cfg['notify_daily_hour'] = is_numeric($hour) && (int)$hour >= 0 && (int)$hour <= 23 ? (int)$hour : 8;
+    $tz = is_string($cfg['notify_timezone']) ? trim($cfg['notify_timezone']) : '';
+    try {
+        new DateTimeZone($tz === '' ? 'UTC' : $tz);
+    } catch (Throwable $e) {
+        $warn[] = 'notify_timezone "' . ab_truncate($tz, 60) . '" is not a time zone PHP knows (example: Europe/Warsaw). UTC is used.';
+        $tz = 'UTC';
+    }
+    $cfg['notify_timezone'] = $tz === '' ? 'UTC' : $tz;
+    $fromRaw = $cfg['notify_from'];
+    $cfg['notify_from'] = ab_clean_notify_from($fromRaw);
+    if (is_string($fromRaw) && trim($fromRaw) !== '' && $cfg['notify_from'][1] === '') {
+        $warn[] = 'notify_from is not a valid email address, so the host\'s default sender is used.';
+    }
+    $cfg['_notify_warnings'] = $warn;
     $cfg['types'] = ab_clean_types($cfg['types']);
     $cfg['welcome'] = ab_truncate(trim(is_string($cfg['welcome']) ? $cfg['welcome'] : ''), 500);
     $cfg['read_token_sha256'] = strtolower((string)$cfg['read_token_sha256']);

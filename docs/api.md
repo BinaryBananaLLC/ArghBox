@@ -110,7 +110,7 @@ An Atom 1.0 feed (`application/atom+xml`), cached for 10 minutes: the 50 most re
 | `config_location` | `"env"`, `"private"` or `"local"` |
 | `data_dir_warning` | a sentence when the data folder's parent looks like a web root (named `public_html`, `www`, `htdocs`, `html`, or holding an `index.php` / `index.html`), else `null` |
 | `turnstile_test_keys` | `true` when the Turnstile secret is one of Cloudflare's test secrets (every visitor passes) |
-| `warnings` | a list of sentences: the data folder warning, the test keys warning, and the app pass warning ("app_pass is on: anyone can get a pass without the human check, so votes are limited only by the per-IP caps."), and the proxy-header warning (the header is ignored because this request did not come from a Cloudflare address or a trusted proxy, and the web server had not already put the visitor's address in `REMOTE_ADDR`) |
+| `warnings` | a list of sentences: the data folder warning, the test keys warning, and the app pass warning ("app_pass is on: anyone can get a pass without the human check, so votes are limited only by the per-IP caps."), the proxy-header warning (the header is ignored because this request did not come from a Cloudflare address or a trusted proxy, and the web server had not already put the visitor's address in `REMOTE_ADDR`), and the notification warnings (ignored `notify` items, an unknown `notify_timezone`, an invalid `notify_from`, `mail()` turned off while a `mailto:` target is set) |
 
 Example: `curl -H "Authorization: Bearer <triage token>" "https://example.com/arghbox/api.php?action=health"`.
 
@@ -146,7 +146,7 @@ The public entry plus `state` (`pending`, `published`, `rejected`, `merged`, `fl
 | `admin.entries` | GET `?state=&status=&type=&source=&tag=&q=&reported=1&blocked=1&sort=newest\|oldest\|votes&limit=50&offset=0` | `{ok, total, entries}`; `q` searches titles, bodies and comments; `reported=1` keeps the reported entries: at least one open report and the state `published`, `pending` or `flagged` (rejected and merged entries are settled); `blocked=1` keeps visitor entries whose author matches an active block |
 | `admin.log` | GET `?run_id=&entry_id=&limit=100&offset=0` | `{ok, total, actions: [{id, at, actor, run_id, kind, entry_id, entry_title, summary, undone_by, undoable}]}` |
 | `admin.runs` | GET `?limit=20` | `{ok, runs: [{id, at, reviewer, counts, digest}]}` |
-| `admin.stats` | GET | `{ok, counts, votes, blocks, entries_last_7_days, last_run}`. `counts.reported` is the number of reported entries (the same rule as `reported=1`, so it equals the length of that list), `blocks` the number of active author blocks |
+| `admin.stats` | GET | `{ok, counts, votes, blocks, entries_last_7_days, last_run, notify}`. `counts.reported` is the number of reported entries (the same rule as `reported=1`, so it equals the length of that list), `blocks` the number of active author blocks. `notify` is `{instant, daily, daily_at, per_hour, last}`: the targets as `{target, format}` with `target` shortened so the secret parts stay hidden (`ntfy.sh/argh…`), `daily_at` like `"08:00 Europe/Warsaw"`, and `last` (`null` or `{at, event, results}`) for the last sending; see [notifications.md](notifications.md) |
 | `admin.export` | GET `?format=json\|csv\|jira-csv&state=` | A file download (`arghbox-<site>-<yyyymmdd>.<ext>`; `jira-csv` is `...-jira.csv`), see [integrations.md](integrations.md) |
 
 ### Changing things
@@ -163,6 +163,7 @@ The public entry plus `state` (`pending`, `published`, `rejected`, `merged`, `fl
 | `admin.dismiss_reports` | `{id}` | Keep a reported entry: clears its open reports (publishing an entry, for example "Put it back", clears them too). Answer `{ok, entry}`. Logged as `dismiss_reports`, and undoable |
 | `admin.block` | `{id, note?}` | Block the author of a visitor entry for `limits.block_days` days (default 90). `note` is for you only (500 characters). An owner item answers 409 `conflict`. Blocking an author who is already blocked changes nothing and logs nothing |
 | `admin.unblock` | `{id}` | Lift every active block that matches that entry's author |
+| `admin.notify_test` | none | Owner only, at most 10 an hour. Sends a test message to every `notify` and `notify_daily` target now. Answer `{ok, results: [{target, format, when, ok, error}]}`, where `when` is `instant` or `daily` and `error` is the service's answer when `ok` is false |
 
 The triage token may call `admin.dismiss_reports`, `admin.block` and `admin.unblock`: none of them puts text on the public board.
 

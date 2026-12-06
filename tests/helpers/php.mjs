@@ -118,10 +118,12 @@ export function assertPortFree(port) {
   });
 }
 
-export async function startPhpServer({ docroot, router, env = {}, port, cwd, quiet = true }) {
+export async function startPhpServer({ docroot, router, env = {}, port, cwd, quiet = true, ini = {} }) {
   if (port) await assertPortFree(port);
   port = port || (await freePort());
-  const args = phpArgs(['-S', `127.0.0.1:${port}`, '-t', docroot]);
+  // ini: extra php.ini settings, e.g. { SMTP: '127.0.0.1', smtp_port: 2525 } for the mail tests.
+  const iniFlags = Object.entries(ini).flatMap(([k, v]) => ['-d', `${k}=${v}`]);
+  const args = phpArgs([...iniFlags, '-S', `127.0.0.1:${port}`, '-t', docroot]);
   if (router) args.push(router);
   const child = spawn(phpPath(), args, {
     cwd: cwd || docroot,

@@ -915,8 +915,28 @@
     return {
       counts: counts, votes: st.votes.length, blocks: activeBlocks(st).length,
       entries_last_7_days: st.entries.filter(function (e) { return e.source === 'visitor' && e.created_at >= since; }).length,
-      last_run: last ? runOut(last) : null
+      last_run: last ? runOut(last) : null,
+      notify: notifyStatus(st)
     };
+  }
+
+  // ---- Notifications (notify.php) ---------------------------------------------------
+  // The demo pretends Contoso set up a phone ping (ntfy) and a daily email. Nothing is ever sent from the browser.
+
+  var DEMO_NOTIFY = [['ntfy.sh/cont…', 'ntfy', 'instant'], ['o…@contoso.example', 'email', 'daily']];
+  function notifyStatus(st) {
+    var pick = function (when) {
+      return DEMO_NOTIFY.filter(function (t) { return t[2] === when; }).map(function (t) { return { target: t[0], format: t[1] }; });
+    };
+    var newest = st.entries.filter(function (e) { return e.source === 'visitor'; }).map(function (e) { return e.created_at; }).sort().pop();
+    var last = st.notify_last || (newest ? { at: newest, event: 'entry', results: [{ target: DEMO_NOTIFY[0][0], format: 'ntfy', when: 'instant', ok: true, error: '' }] } : null);
+    return { instant: pick('instant'), daily: pick('daily'), daily_at: '08:00 UTC', per_hour: 12, last: last ? clone(last) : null };
+  }
+  function hNotifyTest(st, req, auth) {
+    if (auth.actor !== 'owner') throw new AbError(403, 'forbidden', 'Only the owner can send a test notification.');
+    var results = DEMO_NOTIFY.map(function (t) { return { target: t[0], format: t[1], when: t[2], ok: true, error: '' }; });
+    st.notify_last = { at: iso(), event: 'test', results: clone(results) };
+    return { results: results };
   }
 
   // ---- Admin changes (admin.php, reports.php) -------------------------------------
@@ -1287,7 +1307,7 @@
     'admin.comment_update': ['POST', hCommentUpdate], 'admin.undo': ['POST', hUndo], 'admin.entry': ['GET', hEntry],
     'admin.export': ['GET', hExport], 'admin.entries': ['GET', hEntries], 'admin.log': ['GET', hLog], 'admin.runs': ['GET', hRuns],
     'admin.stats': ['GET', hStats], 'admin.dismiss_reports': ['POST', hDismissReports], 'admin.block': ['POST', hBlock],
-    'admin.unblock': ['POST', hUnblock]
+    'admin.unblock': ['POST', hUnblock], 'admin.notify_test': ['POST', hNotifyTest]
   };
 
   // Answer one request against fresh state. Returns {status, body} or {status, raw}; saves the state when it changed.

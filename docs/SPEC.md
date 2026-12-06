@@ -46,7 +46,7 @@ arghbox/                  the folder site owners upload, served at /arghbox/
   admin/index.php         admin page shell (HTML + security headers)
   admin/admin.js          admin page logic
   admin/admin.css
-  lib/*.php               PHP code (.htaccess: deny all)
+  lib/*.php               PHP code (.htaccess: deny all); lib/notify.php sends notifications (section 7c)
   data/.htaccess          fallback data folder (deny all) + index.html (empty)
   config.example.php
   .htaccess               see section 4
@@ -104,12 +104,18 @@ Version string `0.2.0` appears in `arghbox/VERSION`, `ArghBox.version` in both J
 | `contact_url` | `''` | Optional `https://`, `http://` or `mailto:` link (at most 300 chars) shown as "Contact" in the dialog footer. Anything else is treated as `''`. App stores ask apps with user posts to publish contact details (section 6b) |
 | `report_hide_at` | `3` | A published visitor entry reported by this many different people (distinct IP hashes, open reports) is hidden until reviewed (section 6b). `0` = never hide automatically. Integer 0 to 100 |
 | `app_pass` | `false` | Opt-in, weaker protection for mobile apps whose WebView cannot pass Turnstile: `session` with `{app: true}` returns a pass without the human check (section 6b). Off by default |
+| `notify` | `[]` | Targets pinged for each new visitor entry and for an entry hidden by reports (section 7c). A list of up to 5 items, each a URL string or `['url' => ..., 'format' => ..., 'token' => ...]`; one string counts as a list of one |
+| `notify_daily` | `[]` | Targets of the daily summary, same form as `notify` (section 7c) |
+| `notify_daily_hour` | `8` | Hour 0 to 23 after which the daily summary is due; anything else means 8 |
+| `notify_timezone` | `'UTC'` | PHP time zone of `notify_daily_hour`; an unknown one means UTC (and a health warning) |
+| `notify_from` | `''` | Sender of `mailto:` targets: an address or `Name <address>`. Invalid means `''` (the host's default sender) and a health warning |
 | `limits` | see below | Rate limits and form checks |
 
 `limits` defaults: `entries_per_hour` 5, `votes_per_hour` 60, `sessions_per_hour` 20,
 `votes_per_ip_per_entry` 3, `admin_logins_per_hour` 10, `pass_ttl_seconds` 1800, `min_fill_ms`
 2500, `max_links` 2, `mcp_calls_per_minute` 120, `mcp_writes_per_minute` 30, `sessions_global_per_hour`
-2000, `auth_failures_global_per_hour` 500, `mine_per_hour` 120, `reports_per_hour` 10, `block_days` 90.
+2000, `auth_failures_global_per_hour` 500, `mine_per_hour` 120, `reports_per_hour` 10, `block_days` 90,
+`notify_per_hour` 12 (1 to 1000).
 Missing keys fall back to defaults (merge, do not replace).
 
 ### Entry types
@@ -503,7 +509,8 @@ and `comments` lists every comment as `{id, body, public, hidden, created_at, up
 | `admin.unblock` | POST | `{id}` | `{ok, entry: AdminEntry}`. Lifts the active blocks matching that entry's author |
 | `admin.log` | GET | `?run_id=&entry_id=&limit=100&offset=0` | `{ok, total, actions:[{id, at, actor, run_id, kind, entry_id, entry_title, summary, undone_by, undoable}]}` newest first; `summary` is a short English sentence |
 | `admin.runs` | GET | `?limit=20` | `{ok, runs:[{id, at, reviewer, counts, digest}]}` newest first |
-| `admin.stats` | GET | | `{ok, counts:{pending, published, rejected, merged, flagged, private, reported}, votes, blocks, entries_last_7_days, last_run: Run\|null}` |
+| `admin.stats` | GET | | `{ok, counts:{pending, published, rejected, merged, flagged, private, reported}, votes, blocks, entries_last_7_days, last_run: Run\|null, notify:{instant:[{target, format}], daily:[{target, format}], daily_at, per_hour, last:{at, event, results:[Result]}\|null}}` (section 7c). The MCP stats tool leaves `notify` out |
+| `admin.notify_test` | POST | `{}` | Owner only (403 `forbidden` for the triage token), 10 per hour for the site. `{ok, results:[Result]}` with `Result` = `{target, format, when: instant\|daily, ok, error}` (section 7c) |
 
 **Decision** (from the triage skill):
 ```json
@@ -684,6 +691,68 @@ other context fields.
 --header "Authorization: Bearer <token>"` command (with a placeholder, never the real token).
 It also prints a `.mcp.json` block that uses a `headersHelper` script reading `.arghbox/token`,
 so the token is never pasted into a config file.
+
+## 7c. Notifications (`lib/notify.php`)
+
+Free pings to the owner. No cron, no queue table, no new dependency. User guide: `docs/notifications.md`.
+
+- **Targets.** `config.php` parses `notify` and `notify_daily` into `{url, format, token, address}`. Formats:
+  `ntfy` (host `ntfy.sh` or starting with `ntfy.`), `discord` (`discord.com`, `discordapp.com`, `ptb.` and
+  `canary.discord.com` with a path under `/api/webhooks/`), `slack` (`hooks.slack.com`), `telegram`
+  (`api.telegram.org`), `google_chat` (`chat.googleapis.com`), `email` (`mailto:` plus one valid address), else
+  `json`. `format` overrides detection (never to or from `email`). The URL is http(s), at most 2000 bytes, with no
+  whitespace or control characters. `token` is printable ASCII (1 to 500), sent as `Authorization: Bearer`.
+  Unusable items and items past the fifth are dropped, and counted in a health warning.
+- **Events.**
+  - `entry` goes to `notify` after `add` stores a visitor entry. Nothing is sent for fake adds (honeypot, too fast),
+    for blocked authors (stored as rejected), or for `admin.create` or MCP.
+  - `hidden` goes to `notify` when `report` hides an entry (`report_hide_at`).
+  - `digest` goes to `notify_daily`.
+  - `test` goes to both lists through `admin.notify_test`.
+- **After the answer.** The API queues the work with `ab_after_response()`, and a shutdown function runs it after
+  `fastcgi_finish_request()` or `litespeed_finish_request()` (else `flush()`), with `ignore_user_abort(true)`.
+  Visitors never wait, and a failure never changes their answer. Each target has a 5 s timeout, and redirects
+  are not followed. `ab_http_post()` (curl, else streams) is shared with Turnstile.
+- **Cap.** Instant pings (`entry`, `hidden`) count against `limits.notify_per_hour`, keyed `notify|instant` in
+  the `limits` table, for the whole site. Over the cap nothing is sent. The last allowed ping adds a note that
+  pings pause.
+- **Daily summary.** After `ab_config()`, every `api.php` request and a ready `health` queue a check when
+  `notify_daily` is set. The slot is the latest `notify_daily_hour:00` in `notify_timezone` that is not after
+  now. The `meta` row `notify_daily` = `{slot, since}` is read without a lock. When the slot is newer, a
+  transaction claims it, so two workers never both send. The first run only stores `{slot, since: now}`: there is
+  no summary of the history. The summary covers `[since, now)` and sets `since = now`. It is sent only when that
+  window holds a visitor entry that is not rejected, or an open report. It lists up to 10 entries (oldest first)
+  with "…and N more", counts per type in `types` order, and the pending, flagged and reported totals.
+- **Messages.** A message has a title ("New bug on Example", "Entry hidden after 3 reports on Example", "Example:
+  4 new entries", "Test from ArghBox on Example"), lead lines, visitor lines (the title, plus the body collapsed
+  to one line and cut at 280 characters), notes, and an admin link: `site_url`'s origin plus the folder of
+  `SCRIPT_NAME` plus `/admin/#pending`, `#published` or `#reported` (the request's host when `site_url` is
+  empty). The site's name is `site_name`, or the host of `site_url` while `site_name` is the default.
+  Visitor text is escaped per service:
+  - ntfy: JSON publishing to the server root, with `topic`, `title`, `message`, `tags` (emoji by type),
+    `priority` (4 for `hidden`), `click` and a `view` action. Plain text.
+  - Discord: markdown characters and `@` are backslash-escaped; `allowed_mentions.parse = []`, `flags: 4`
+    (no embeds); at most 2000 characters.
+  - Slack: `&`, `<` and `>` become entities; `unfurl_links` and `unfurl_media` are false.
+  - Google Chat: `<` and `>` become `‹` and `›`; only `text`.
+  - Telegram: the URL's query (`chat_id`, ...) moves into the JSON body, with `text` and
+    `link_preview_options.is_disabled`. No `parse_mode`. A missing `chat_id` is an error.
+  - JSON: `{event, site:{name, url}, title, message, text, link, entries:[{id, type, title, body, state,
+    created_at, url, admin_url}], counts, sent_at}`. `counts` is null except for `digest`:
+    `{new, by_type, reported_new, pending, flagged, reported}`.
+  - Email: PHP `mail()`, a UTF-8 base64 subject, a quoted-printable `text/plain` body, `Auto-Submitted:
+    auto-generated`. When `notify_from` is set: `From` and `-f`.
+- **Results.** Each sending stores the `meta` row `notify_last` = `{at, event, results}`. A failure also writes
+  one `error.log` line: `notify: <format> <masked target> failed: <reason>`. A reason is "The service answered
+  HTTP n: <first 200 characters>", "Could not reach the service (...)", or the PHP `mail()` message. Targets are
+  shown masked everywhere (admin page, API, log): ntfy as `host/abcd…`, email as `a…@domain`, others as `host/…`.
+- **Health.** Authorised callers get warnings for ignored items, an unknown time zone, an invalid `notify_from`,
+  and `mail()` missing while an `email` target is set.
+- **Admin page.** The dashboard's Notifications card lists the targets with "Each new entry" or "Daily at
+  08:00 UTC", the last sending (failed targets with their reason), and **Send a test**, hidden for the read-only
+  actor. With no target, it explains `notify` and `notify_daily` and links to `docs/notifications.md`.
+- **Demo.** `demo/backend.js` returns a pretend setup (ntfy plus a daily email) in `admin.stats` and answers
+  `admin.notify_test` without sending anything.
 
 ## 8. Widget
 
@@ -1005,7 +1074,7 @@ load without `?v=`. `tools/install.mjs` copies both with the rest of the folder.
 - Sign-in form with the owner token → `admin.login`. Session kept by the cookie; `admin.me` on
   load decides between sign-in and dashboard. Sign out button.
 - Dashboard: counts per state, the last run with its digest (rendered as plain text with line
-  breaks, never as HTML), entries in the last 7 days.
+  breaks, never as HTML), entries in the last 7 days, and the Notifications card (section 7c).
 - Entry lists by state with search, type filter and tag filter: Pending, Flagged, **Reported**
   (`admin.entries?reported=1`, any state), Published, Rejected, Merged, and **My tasks**. The dashboard shows the
   reported count and the number of active blocks, and the Reported list comes right after Pending.
@@ -1126,7 +1195,10 @@ Files: `skill/arghbox-triage/` — `SKILL.md`, `PROMPT.md`, `RULES.md`, `triage.
   `api.js` is replaced with a stub via `page.route` so tests run offline.
 - `npm run test:all` runs both plus `check-size`.
 - Reports, blocks, the app pass and `context.app` have API tests (`tests/api/reports.test.mjs`,
-  `tests/api/app.test.mjs`), MCP tests and triage `check` tests. The app page has a Playwright spec
+  `tests/api/app.test.mjs`), MCP tests and triage `check` tests. Notifications have API tests
+  (`tests/api/notify.test.mjs`) with a fake webhook receiver (`tests/helpers/fake-hook.mjs`) and a mail catcher
+  (`tests/helpers/mail-catcher.mjs`: a fake SMTP server on Windows, `sendmail_path` elsewhere), and a Playwright
+  spec for the dashboard card (`e2e/admin-notify.spec.mjs`). The app page has a Playwright spec
   (`e2e/app-page.spec.mjs`, phone and desktop) that fakes the four bridges with `addInitScript`. The widget's
   Report flow and the admin page's Reported list each have Playwright tests.
 - No CI and no test automation on GitHub (owner decision 2026-11-17, after a CI matrix with macOS and Windows

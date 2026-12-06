@@ -35,6 +35,11 @@ A PHP file that returns an array. `arghbox/config.example.php` documents every k
 | `contact_url` | `''` | A link shown as "Contact" in the dialog footer: `https://`, `http://` or `mailto:`, at most 300 characters. Anything else counts as empty. App stores want contact details for apps with user posts, see [mobile.md](mobile.md). |
 | `report_hide_at` | `3` | A published visitor entry that this many different people (different IP hashes) have reported is hidden until you review it (it waits as pending; "Put it back" on the admin page publishes it again and dismisses the reports). `0` never hides automatically. A whole number from 0 to 100. |
 | `app_pass` | `false` | For mobile apps whose WebView cannot pass Turnstile: hand out a pass without the human check. A weaker protection, so it is off by default. Read [mobile.md](mobile.md#the-app_pass-fallback) first. |
+| `notify` | `[]` | Where to send a ping for each new visitor entry: ntfy, Discord, Slack, Telegram, Google Chat, `mailto:` or any JSON webhook. Up to 5 URLs; a single string also works. See [notifications.md](notifications.md). |
+| `notify_daily` | `[]` | Where to send one summary a day, in the same format as `notify`. |
+| `notify_daily_hour` | `8` | The hour (0 to 23) after which the daily summary goes out. |
+| `notify_timezone` | `'UTC'` | The time zone of `notify_daily_hour`, for example `'Europe/Warsaw'`. |
+| `notify_from` | `''` | Sender for `mailto:` targets, for example `'ArghBox <feedback@example.com>'`. Empty uses the host's default sender. |
 | `limits` | see below | Rate limits and form checks. |
 
 ### Your own types
@@ -88,6 +93,7 @@ Missing keys fall back to these defaults, so you only list what you change.
 | `mine_per_hour` | 120 | "Your posts" lookups per visitor per hour. |
 | `reports_per_hour` | 10 | Reports per visitor (per IP hash) per hour. |
 | `block_days` | 90 | How long "Block author" lasts. You can lift a block at any time. |
+| `notify_per_hour` | 12 | Instant notification pings per hour for the whole site. The last one says that pings pause. |
 
 ### Where things are found
 

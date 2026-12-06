@@ -27,38 +27,10 @@ function ab_turnstile_verify(string $token, string $ip): bool
         'response' => $token,
         'remoteip' => $ip,
     ]);
-    $url = $cfg['turnstile_verify_url'];
-    $raw = false;
-    $detail = '';
-    if (function_exists('curl_init') && getenv('ARGHBOX_NO_CURL') !== '1') {
-        $ch = curl_init($url);
-        curl_setopt_array($ch, [
-            CURLOPT_POST => true,
-            CURLOPT_POSTFIELDS => $fields,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT => 8,
-            CURLOPT_CONNECTTIMEOUT => 8,
-            CURLOPT_HTTPHEADER => ['Content-Type: application/x-www-form-urlencoded'],
-        ]);
-        $raw = curl_exec($ch);
-        $detail = 'curl: ' . (curl_errno($ch) !== 0 ? 'error ' . curl_errno($ch) . ' ' . curl_error($ch) : 'no error')
-            . ', HTTP ' . (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        // The handle is released when it goes out of scope (curl_close() is deprecated since PHP 8.5).
-        unset($ch);
-    } else {
-        $ctx = stream_context_create(['http' => [
-            'method' => 'POST',
-            'header' => "Content-Type: application/x-www-form-urlencoded\r\n",
-            'content' => $fields,
-            'timeout' => 8,
-            'ignore_errors' => true,
-        ]]);
-        $raw = @file_get_contents($url, false, $ctx);
-        $status = isset($http_response_header[0]) ? (string)$http_response_header[0] : 'no response';
-        $last = error_get_last();
-        $detail = 'stream: ' . $status . ($raw === false && $last !== null ? ', ' . $last['message'] : '');
-    }
-    if (!is_string($raw) || $raw === '') {
+    $res = ab_http_post($cfg['turnstile_verify_url'], $fields, ['Content-Type: application/x-www-form-urlencoded'], 8);
+    $raw = $res['body'];
+    $detail = $res['detail'];
+    if ($raw === '') {
         ab_log_error('turnstile: verification request failed (' . $detail . ')');
         throw new AbError(502, 'turnstile_failed', 'Could not reach the verification service. Try again.');
     }

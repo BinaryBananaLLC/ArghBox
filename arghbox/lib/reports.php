@@ -106,26 +106,31 @@ function ab_h_report(): void
     $hideAt = (int)$cfg['report_hide_at'];
     $max = (int)$cfg['limits']['reports_per_hour'];
 
-    ab_tx(static function (PDO $db) use ($id, $reason, $voterHash, $ipHash, $hideAt, $max): void {
+    $hidden = ab_tx(static function (PDO $db) use ($id, $reason, $voterHash, $ipHash, $hideAt, $max): ?array {
         $row = ab_entry_row($db, $id);
         if ($row === null || $row['state'] !== 'published' || $row['source'] !== 'visitor') {
             throw new AbError(404, 'not_found', 'That entry does not exist.');
         }
         if (ab_caller_blocked($db, $ipHash, $voterHash)) {
-            return; // ignored silently
+            return null; // ignored silently
         }
         ab_rl_check($db, 'reports|' . $ipHash, $max);
         if (ab_insert_report($db, $id, $reason, $voterHash, $ipHash) === null) {
-            return; // this voter already reported it
+            return null; // this voter already reported it
         }
         ab_rl_hit($db, 'reports|' . $ipHash);
         if ($hideAt > 0) {
             $n = (int)ab_scalar($db, 'SELECT COUNT(DISTINCT ip_hash) FROM reports WHERE entry_id = ? AND cleared_at IS NULL', [$id]);
             if ($n >= $hideAt) {
                 ab_change($db, $row, ['state' => 'pending'], 'report_hide', 'system', null, ['reporters' => $n]);
+                return [ab_entry_row($db, $id) ?? $row, $n];
             }
         }
+        return null;
     });
+    if ($hidden !== null && function_exists('ab_notify_hidden_later')) {
+        ab_notify_hidden_later($hidden[0], $hidden[1]);
+    }
     ab_ok(['id' => $id]);
 }
 

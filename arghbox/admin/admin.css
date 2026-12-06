@@ -306,6 +306,15 @@ button.tile:hover { border-color: var(--accent); }
 .export-link:hover { border-color: var(--accent); }
 .export-pop p { margin: 0; }
 
+/* Notifications */
+.notify p { margin: 6px 0; }
+.notify-list, .notify-results { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 6px; }
+.notify-list li, .notify-results li { overflow-wrap: break-word; }
+.notify-results li { font-size: .9rem; padding-left: 10px; border-left: 3px solid var(--line); }
+.notify-results li.ok { border-left-color: var(--ok); }
+.notify-results li.bad { border-left-color: var(--bad); }
+.notify .bad-text { color: var(--bad); }
+
 /* Connect your AI */
 .connect > summary { cursor: pointer; font-weight: 700; font-size: 1.05rem; }
 .connect[open] > summary { margin-bottom: 8px; }
