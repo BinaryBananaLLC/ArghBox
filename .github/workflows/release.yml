@@ -9,7 +9,10 @@ name: Release
 # tests. Never add CI, test steps or scheduled workflows.
 #
 # HOW TO RELEASE (all in the browser)
-#   Actions -> Release -> Run workflow -> type the new tag, e.g. v0.1.1 -> Run.
+#   Actions -> Release -> Run workflow -> pick minor (new features), patch (fixes only) or major -> Run.
+#   The workflow finds the last release (the highest vX.Y.Z tag, or package.json) and raises that part:
+#   after v0.2.0, minor gives v0.3.0 and patch v0.2.1. The run's summary names both. To release an exact
+#   version instead (a pre-release like v0.3.0-rc.1, or a jump), type it in the optional tag box.
 #   Nobody edits a version by hand. The tag is created at the selected branch's HEAD, and every job writes
 #   its version into the files it uses (tools/set-version.mjs: package.json, the lockfile, arghbox/VERSION,
 #   lib/version.php, the widget files, the docs and the tests), and turns CHANGELOG.md's "## [Unreleased]"
@@ -41,9 +44,20 @@ on:
     tags: ['v*']
   workflow_dispatch:
     inputs:
+      bump:
+        description: Which number goes up. The workflow reads the last release from the tags and shows the new version in the run's summary.
+        type: choice
+        options:
+          - minor (new features)
+          - patch (fixes only)
+          - major (breaking changes)
+        default: minor (new features)
       tag:
-        description: Tag to release, e.g. v0.2.0 (created at the selected branch's HEAD if it does not exist; the version is written into every file for you)
-        required: true
+        description: Optional. An exact tag instead, e.g. v0.3.0-rc.1 for a pre-release. Leave empty to use the choice above.
+        required: false
+        default: ''
+
+run-name: Release ${{ inputs.tag || inputs.bump || github.ref_name }}
 
 permissions:
   contents: read
@@ -73,10 +87,23 @@ jobs:
         shell: bash
         env:
           INPUT_TAG: ${{ inputs.tag }}
+          INPUT_BUMP: ${{ inputs.bump }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then TAG="$INPUT_TAG"; else TAG="$GITHUB_REF_NAME"; fi
+          INPUT_TAG="${INPUT_TAG//[[:space:]]/}"
+          LAST=""
+          if [ "$GITHUB_EVENT_NAME" != "workflow_dispatch" ]; then
+            TAG="$GITHUB_REF_NAME"
+          elif [ -n "$INPUT_TAG" ]; then
+            TAG="$INPUT_TAG"
+          else
+            # The last release (highest vX.Y.Z tag or package.json) with the chosen part raised (tools/next-version.mjs).
+            OUT="$(node tools/next-version.mjs "$INPUT_BUMP")"
+            read -r LAST NEXT <<< "$OUT"
+            TAG="v$NEXT"
+            echo "Last release: v$LAST. ${INPUT_BUMP%% *} gives $TAG."
+          fi
           if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
             echo "::error::Tag '$TAG' must look like v1.2.3 or v1.2.3-rc.1 (with the leading v)."; exit 1
           fi
@@ -102,6 +129,7 @@ jobs:
           fi
           if [[ "$VERSION" == *-* ]]; then PRE=true; else PRE=false; fi
           echo "Releasing $TAG from ${SHA:0:7} (pre-release: $PRE)"
+          echo "### Releasing $TAG${LAST:+ (last release v$LAST)}" >> "$GITHUB_STEP_SUMMARY"
           { echo "tag=$TAG"; echo "version=$VERSION"; echo "prerelease=$PRE"; echo "sha=$SHA"; } >> "$GITHUB_OUTPUT"
 
   build:
