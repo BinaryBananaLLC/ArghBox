@@ -1,6 +1,6 @@
 // The next version for the Release workflow: the last stable release (the highest of the git tags vX.Y.Z and
 // package.json) with one part raised. Pre-release tags are skipped.
-// Usage: node tools/next-version.mjs <major|minor|patch>     prints e.g. "0.2.0 0.3.0" (last, next)
+// Usage: node tools/next-version.mjs <major|minor|patch>     prints e.g. "0.2.0 0.4.0" (last, next)
 // The workflow's dropdown passes "minor (new features)" and friends: only the first word counts.
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -18,7 +18,7 @@ export function bumpKind(input) {
   return kind
 }
 
-/** 0.2.0 + minor -> 0.3.0 */
+/** 0.2.0 + minor -> 0.4.0 */
 export function bumpVersion(version, kind) {
   const m = STABLE.exec(version)
   if (!m) throw new Error(`"${version}" is not a released version like 1.2.3`)

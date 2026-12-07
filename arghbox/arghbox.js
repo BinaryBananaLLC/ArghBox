@@ -1,7 +1,7 @@
-/*! ArghBox 0.3.0 | MIT | arghbox.com */
+/*! ArghBox 0.4.0 | MIT | arghbox.com */
 (function (window, document) {
   'use strict';
-  var VERSION = '0.3.0';
+  var VERSION = '0.4.0';
   /* arghbox:labels:start */
   var LABELS = {"en":"Feedback"};
   /* arghbox:labels:end */

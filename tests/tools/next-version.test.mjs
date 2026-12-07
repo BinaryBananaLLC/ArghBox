@@ -19,9 +19,9 @@ test('the dropdown text counts by its first word', () => {
 })
 
 test('one part goes up and the parts after it start again at 0', () => {
-  assert.equal(bumpVersion('0.2.0', 'minor'), '0.3.0')
+  assert.equal(bumpVersion('0.2.0', 'minor'), '0.4.0')
   assert.equal(bumpVersion('0.2.0', 'patch'), '0.2.1')
-  assert.equal(bumpVersion('0.2.7', 'minor'), '0.3.0')
+  assert.equal(bumpVersion('0.2.7', 'minor'), '0.4.0')
   assert.equal(bumpVersion('0.9.3', 'major'), '1.0.0')
   assert.equal(bumpVersion('1.9.9', 'patch'), '1.9.10')
   assert.throws(() => bumpVersion('0.3.0-rc.1', 'patch'), /not a released version/)

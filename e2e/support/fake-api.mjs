@@ -164,7 +164,7 @@ export function createFakeApi(options = {}) {
         const tag_counts = Object.entries(counts).map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count || (a.tag < b.tag ? -1 : 1))
         const voted = api.entries.filter((x) => api.voters.get(x.id)?.has(voter)).map((x) => x.id)
         return send(res, 200, {
-          ok: true, site: { name: 'Demo Site' }, welcome: api.sw.welcome, version: '0.3.0', turnstile_site_key: api.sw.turnstileKey, moderation: api.sw.moderation,
+          ok: true, site: { name: 'Demo Site' }, welcome: api.sw.welcome, version: '0.4.0', turnstile_site_key: api.sw.turnstileKey, moderation: api.sw.moderation,
           credit: api.sw.credit, contact: api.sw.contact, app_pass: api.sw.appPass, types: api.sw.types || [{ id: 'idea' }, { id: 'bug' }, { id: 'question' }], entries: listed, tag_counts, voted,
         })
       }
@@ -227,7 +227,7 @@ export function createFakeApi(options = {}) {
         return send(res, 200, { ok: true, entries: out })
       }
       case 'health':
-        return send(res, 200, { ok: true, version: '0.3.0', php: 'fake', sqlite: 'fake', config: 'found' })
+        return send(res, 200, { ok: true, version: '0.4.0', php: 'fake', sqlite: 'fake', config: 'found' })
       default:
         return error(res, 'not_found')
     }

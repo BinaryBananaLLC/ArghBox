@@ -4,6 +4,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-07
+
 ### Changed
 
 - **Notification setup steps on the admin page.** The dashboard's Notifications card has a "How to set it up" section (open while nothing is set up) with the steps for ntfy, Discord, Slack, Telegram, Google Chat, email and webhooks, and where the URL goes in `config.php`. It makes up a random ntfy topic for you with the `notify` line ready to copy, and gives the daily summary lines with your time zone. Before, the card only linked to the guide on GitHub.
