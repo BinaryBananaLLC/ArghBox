@@ -314,6 +314,19 @@ button.tile:hover { border-color: var(--accent); }
 .notify-results li.ok { border-left-color: var(--ok); }
 .notify-results li.bad { border-left-color: var(--bad); }
 .notify .bad-text { color: var(--bad); }
+.notify-sub { margin: 4px 0 2px; padding-left: 10px; border-left: 3px solid var(--line); }
+.notify-sub p { margin: 4px 0; }
+.notify-qr { display: flex; gap: 14px; align-items: center; margin: 6px 0 8px; }
+.qr { width: 176px; height: 176px; flex: none; border-radius: 6px; border: 1px solid var(--line); }
+@media (max-width: 520px) { .notify-qr { flex-direction: column; align-items: flex-start; } }
+.phone-sub section { margin: 14px 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.phone-sub h2 { font-size: 1.05rem; margin: 0 0 8px; }
+.phone-sub a.btn { display: block; text-align: center; text-decoration: none; }
+.notify-setup { margin-top: 8px; border-top: 1px solid var(--line); padding-top: 8px; }
+.notify-setup > summary { cursor: pointer; font-weight: 600; color: var(--accent-text); }
+.notify-setup[open] > summary { margin-bottom: 6px; }
+.notify-setup ol { margin: 4px 0; padding-left: 22px; display: grid; gap: 6px; }
+.notify-setup code { overflow-wrap: anywhere; }
 
 /* Connect your AI */
 .connect > summary { cursor: pointer; font-weight: 700; font-size: 1.05rem; }

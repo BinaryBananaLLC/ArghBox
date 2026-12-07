@@ -905,7 +905,7 @@
     var limit = qint(req.query, 'limit', 20, 1, 200);
     return { runs: st.runs.slice().sort(function (a, b) { return b.id - a.id; }).slice(0, limit).map(runOut) };
   }
-  function hStats(st) {
+  function hStats(st, req, auth) {
     var counts = {};
     STATES.forEach(function (s) { counts[s] = 0; });
     st.entries.forEach(function (e) { counts[e.state]++; });
@@ -916,17 +916,22 @@
       counts: counts, votes: st.votes.length, blocks: activeBlocks(st).length,
       entries_last_7_days: st.entries.filter(function (e) { return e.source === 'visitor' && e.created_at >= since; }).length,
       last_run: last ? runOut(last) : null,
-      notify: notifyStatus(st)
+      notify: notifyStatus(st, auth.actor === 'owner')
     };
   }
 
   // ---- Notifications (notify.php) ---------------------------------------------------
   // The demo pretends Contoso set up a phone ping (ntfy) and a daily email. Nothing is ever sent from the browser.
 
-  var DEMO_NOTIFY = [['ntfy.sh/cont…', 'ntfy', 'instant'], ['o…@contoso.example', 'email', 'daily']];
-  function notifyStatus(st) {
+  // The owner also sees the ntfy topic to subscribe to; this one is made up, and the demo never sends to it.
+  var DEMO_NOTIFY = [['ntfy.sh/cont…', 'ntfy', 'instant', 'contoso-tasks-demo-topic'], ['o…@contoso.example', 'email', 'daily']];
+  function notifyStatus(st, owner) {
     var pick = function (when) {
-      return DEMO_NOTIFY.filter(function (t) { return t[2] === when; }).map(function (t) { return { target: t[0], format: t[1] }; });
+      return DEMO_NOTIFY.filter(function (t) { return t[2] === when; }).map(function (t) {
+        var row = { target: t[0], format: t[1] };
+        if (owner && t[3]) row.subscribe = { server: 'https://ntfy.sh', topic: t[3] };
+        return row;
+      });
     };
     var newest = st.entries.filter(function (e) { return e.source === 'visitor'; }).map(function (e) { return e.created_at; }).sort().pop();
     var last = st.notify_last || (newest ? { at: newest, event: 'entry', results: [{ target: DEMO_NOTIFY[0][0], format: 'ntfy', when: 'instant', ok: true, error: '' }] } : null);

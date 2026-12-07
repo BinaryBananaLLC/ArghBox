@@ -45,6 +45,7 @@ arghbox/                  the folder site owners upload, served at /arghbox/
   api.php                 the only PHP entry point for JSON
   admin/index.php         admin page shell (HTML + security headers)
   admin/admin.js          admin page logic
+  admin/qr.js             QR code encoder for the ntfy code on the Notifications card (section 7c)
   admin/admin.css
   lib/*.php               PHP code (.htaccess: deny all); lib/notify.php sends notifications (section 7c)
   data/.htaccess          fallback data folder (deny all) + index.html (empty)
@@ -509,7 +510,7 @@ and `comments` lists every comment as `{id, body, public, hidden, created_at, up
 | `admin.unblock` | POST | `{id}` | `{ok, entry: AdminEntry}`. Lifts the active blocks matching that entry's author |
 | `admin.log` | GET | `?run_id=&entry_id=&limit=100&offset=0` | `{ok, total, actions:[{id, at, actor, run_id, kind, entry_id, entry_title, summary, undone_by, undoable}]}` newest first; `summary` is a short English sentence |
 | `admin.runs` | GET | `?limit=20` | `{ok, runs:[{id, at, reviewer, counts, digest}]}` newest first |
-| `admin.stats` | GET | | `{ok, counts:{pending, published, rejected, merged, flagged, private, reported}, votes, blocks, entries_last_7_days, last_run: Run\|null, notify:{instant:[{target, format}], daily:[{target, format}], daily_at, per_hour, last:{at, event, results:[Result]}\|null}}` (section 7c). The MCP stats tool leaves `notify` out |
+| `admin.stats` | GET | | `{ok, counts:{pending, published, rejected, merged, flagged, private, reported}, votes, blocks, entries_last_7_days, last_run: Run\|null, notify:{instant:[Target], daily:[Target], daily_at, per_hour, last:{at, event, results:[Result]}\|null}}` with `Target` = `{target, format, subscribe?:{server, topic}}`; `subscribe` only for ntfy targets and only for the owner (section 7c). The MCP stats tool leaves `notify` out |
 | `admin.notify_test` | POST | `{}` | Owner only (403 `forbidden` for the triage token), 10 per hour for the site. `{ok, results:[Result]}` with `Result` = `{target, format, when: instant\|daily, ok, error}` (section 7c) |
 
 **Decision** (from the triage skill):
@@ -746,13 +747,30 @@ Free pings to the owner. No cron, no queue table, no new dependency. User guide:
   one `error.log` line: `notify: <format> <masked target> failed: <reason>`. A reason is "The service answered
   HTTP n: <first 200 characters>", "Could not reach the service (...)", or the PHP `mail()` message. Targets are
   shown masked everywhere (admin page, API, log): ntfy as `host/abcd…`, email as `a…@domain`, others as `host/…`.
+  One exception: `admin.stats` gives the owner (never the triage or read token) `subscribe: {server, topic}` for
+  each ntfy target, the two things to type into the ntfy app. `server` has no credentials and no query; a token is
+  never returned.
 - **Health.** Authorised callers get warnings for ignored items, an unknown time zone, an invalid `notify_from`,
   and `mail()` missing while an `email` target is set.
 - **Admin page.** The dashboard's Notifications card lists the targets with "Each new entry" or "Daily at
   08:00 UTC", the last sending (failed targets with their reason), and **Send a test**, hidden for the read-only
-  actor. With no target, it explains `notify` and `notify_daily` and links to `docs/notifications.md`.
-- **Demo.** `demo/backend.js` returns a pretend setup (ntfy plus a daily email) in `admin.stats` and answers
-  `admin.notify_test` without sending anything.
+  actor. Under an ntfy target with `subscribe`, it says how to get the pings on a phone (shown once when both lists
+  hold the same topic): a QR code, then by hand the app links, the topic with a Copy button, the server when it is
+  not `https://ntfy.sh`, and a link that opens the topic in a browser.
+- **Phone page.** The QR code (`admin/qr.js`: byte mode, level M, versions 1 to 10, drawn as SVG) holds this admin
+  page's URL with `#ntfy=<topic>`, plus `&server=<url>` when the server is not ntfy.sh. Any phone camera opens an
+  https link, and the fragment never reaches the server or its logs. Opened with that fragment, the admin page
+  shows the phone page instead of signing in, and calls no API: on Android, an "Open in the ntfy app" link
+  `ntfy://<host>/<topic>?display=<host> feedback` (plus `&secure=false` for http) that subscribes in the app (Chrome
+  opens an app only from a tap, so the QR code cannot hold this link itself); on an iPhone, whose ntfy app takes no
+  such link, the topic with a Copy button. A server under a path gets only the steps by hand. A topic ntfy would
+  not accept (`[-_A-Za-z0-9]{1,64}`) gets no QR code, and the page then shows the sign-in form. Below them, "How to set it up" (a `details`, open when no
+  target is set) gives the setup steps on the page itself: how to get the URL from ntfy, Discord, Slack, Telegram,
+  Google Chat, email and JSON receivers, where it goes in `config.php`, and the `notify_daily` lines with the
+  browser's time zone. For ntfy it makes up a random topic in the browser with its `notify` line ready to copy,
+  or, when a topic is shown above, points to it. A last line links to `docs/notifications.md` for the rest.
+- **Demo.** `demo/backend.js` returns a pretend setup (ntfy plus a daily email, the ntfy topic for the owner) in
+  `admin.stats` and answers `admin.notify_test` without sending anything.
 
 ## 8. Widget
 

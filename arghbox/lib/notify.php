@@ -115,10 +115,21 @@ function ab_h_admin_notify_test(array $auth): void
     ab_ok(['results' => $results]);
 }
 
-/** For admin.stats: where messages go (masked) and how the last sending went. */
-function ab_notify_status(array $cfg): array
+/**
+ * For admin.stats: where messages go (masked) and how the last sending went. The owner also gets each ntfy target's
+ * server and topic, the two things to type into the ntfy app to receive the pings. Never its token or password.
+ */
+function ab_notify_status(array $cfg, bool $owner = false): array
 {
-    $list = static fn(array $targets): array => array_map(static fn(array $t): array => ['target' => ab_notify_label($t), 'format' => $t['format']], $targets);
+    $row = static function (array $t) use ($owner): array {
+        $out = ['target' => ab_notify_label($t), 'format' => $t['format']];
+        $parts = $owner && $t['format'] === 'ntfy' ? ab_notify_ntfy_parts($t['url']) : null;
+        if ($parts !== null) {
+            $out['subscribe'] = ['server' => $parts['server'], 'topic' => $parts['topic']];
+        }
+        return $out;
+    };
+    $list = static fn(array $targets): array => array_map($row, $targets);
     $last = ab_notify_meta(ab_db(), 'notify_last');
     return [
         'instant' => $list($cfg['notify']),
@@ -381,18 +392,12 @@ function ab_notify_request(array $cfg, array $t, array $msg): array
     switch ($t['format']) {
         case 'ntfy':
             // ntfy's JSON publishing: POST to the server root with the topic in the body (UTF-8 safe titles).
-            $p = parse_url($t['url']);
-            $path = rtrim((string)($p['path'] ?? ''), '/');
-            $cut = (int)strrpos($path, '/');
-            $topic = substr($path, $cut + 1);
-            if ($topic === '' || $topic === false) {
+            $parts = ab_notify_ntfy_parts($t['url']);
+            if ($parts === null) {
                 throw new RuntimeException('The ntfy URL needs a topic at the end, like https://ntfy.sh/your-long-random-topic.');
             }
-            $auth = isset($p['user']) ? $p['user'] . (isset($p['pass']) ? ':' . $p['pass'] : '') . '@' : '';
-            $url = $p['scheme'] . '://' . $auth . $p['host'] . (isset($p['port']) ? ':' . $p['port'] : '') . substr($path, 0, $cut) . '/'
-                . (isset($p['query']) ? '?' . $p['query'] : '');
-            return [$url, [
-                'topic' => $topic,
+            return [$parts['publish'], [
+                'topic' => $parts['topic'],
                 'title' => $msg['title'],
                 'message' => ab_notify_text($msg, null),
                 'tags' => $msg['tags'],
@@ -482,6 +487,29 @@ function ab_notify_mail(array $cfg, array $t, array $msg): array
     }
     $last = error_get_last();
     return ['ok' => false, 'error' => 'PHP mail() refused the message' . ($last !== null ? ' (' . ab_truncate((string)$last['message'], 200) . ')' : '') . '.'];
+}
+
+/**
+ * An ntfy URL in parts: the topic (its last path segment), the server a person subscribes on (no credentials, no
+ * query) and the root ArghBox publishes to (credentials and query kept). Null when there is no topic.
+ */
+function ab_notify_ntfy_parts(string $url): ?array
+{
+    $p = parse_url($url);
+    $path = rtrim((string)($p['path'] ?? ''), '/');
+    $cut = (int)strrpos($path, '/');
+    $topic = (string)substr($path, $cut + 1);
+    if ($topic === '' || !isset($p['scheme'], $p['host'])) {
+        return null;
+    }
+    $scheme = strtolower($p['scheme']) . '://';
+    $host = strtolower($p['host']) . (isset($p['port']) ? ':' . $p['port'] : '') . substr($path, 0, $cut);
+    $auth = isset($p['user']) ? $p['user'] . (isset($p['pass']) ? ':' . $p['pass'] : '') . '@' : '';
+    return [
+        'topic' => $topic,
+        'server' => $scheme . $host,
+        'publish' => $scheme . $auth . $host . '/' . (isset($p['query']) ? '?' . $p['query'] : ''),
+    ];
 }
 
 /** A short, masked name for a target: enough to recognise it on the admin page, not enough to use it. */

@@ -21,7 +21,7 @@ export const BASE_PATH = '/ArghBox/'
 // demo/ files that go online. demo/README.md stays on GitHub.
 const DEMO_FILES = ['demo.css', 'demo.js', 'contoso.svg', 'backend.js', 'admin-note.js', 'phone-bridge.js']
 // arghbox/ files a browser loads. No PHP, no config, no data: none of it would run on a static host.
-const ARGHBOX_FILES = ['arghbox.js', 'arghbox-app.js', 'app-page.js', 'admin/admin.js', 'admin/admin.css', 'admin/logo.svg']
+const ARGHBOX_FILES = ['arghbox.js', 'arghbox-app.js', 'app-page.js', 'admin/admin.js', 'admin/qr.js', 'admin/admin.css', 'admin/logo.svg']
 
 /** Puts `tags` right before the first `marker` in `html`; throws when the marker is missing (a renamed tag). */
 function insertBefore(html, marker, tags, file) {

@@ -67,7 +67,7 @@ test('the build has no PHP and puts the in-browser box before the widget, admin 
   try {
     const { files } = buildPages({ out })
     expect(files.filter((f) => f.endsWith('.php'))).toEqual([])
-    expect(files).toEqual(expect.arrayContaining(['index.html', 'backend.js', 'arghbox/arghbox.js', 'arghbox/arghbox-app.js', 'arghbox/app.html', 'arghbox/admin/index.html', 'arghbox/admin/admin.js', 'arghbox/i18n/en.json']))
+    expect(files).toEqual(expect.arrayContaining(['index.html', 'backend.js', 'arghbox/arghbox.js', 'arghbox/arghbox-app.js', 'arghbox/app.html', 'arghbox/admin/index.html', 'arghbox/admin/admin.js', 'arghbox/admin/qr.js', 'arghbox/i18n/en.json']))
     const order = (rel, names) => {
       const html = fs.readFileSync(path.join(out, rel), 'utf8')
       return names.map((n) => html.indexOf(n))

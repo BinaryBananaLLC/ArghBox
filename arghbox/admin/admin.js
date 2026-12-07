@@ -914,15 +914,168 @@
     }));
   }
 
-  /** Dashboard card: where notifications go (masked by the server), how the last sending went, and a test button. */
+  /** A long random ntfy topic. Anyone who knows a topic can read its messages, so it works like a password. */
+  function ntfyTopic() {
+    var b = new Uint8Array(12);
+    window.crypto.getRandomValues(b);
+    return 'arghbox-' + Array.prototype.map.call(b, function (x) { return (x < 16 ? '0' : '') + x.toString(16); }).join('');
+  }
+  function browserTimeZone() {
+    try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) { return 'UTC'; }
+  }
+  function ext(href, text) { return h('a', { href: href, target: '_blank', rel: 'noopener', text: text }); }
+  var NTFY_ANDROID = 'https://play.google.com/store/apps/details?id=io.heckel.ntfy';
+  var NTFY_IOS = 'https://apps.apple.com/app/ntfy/id1625396347';
+  var NTFY_TOPIC_RE = /^[-_A-Za-z0-9]{1,64}$/;
+  function ntfyApps() {
+    return ['the ntfy app (', ext(NTFY_ANDROID, 'Android'), ', ', ext(NTFY_IOS, 'iOS'), ')'];
+  }
+
+  /** A QR code as SVG (dark modules on white, with the quiet zone), or null when the text is too long for one. */
+  function qrSvg(text, label) {
+    var q = window.ArghBoxQr ? window.ArghBoxQr.encode(text) : null;
+    if (!q) return null;
+    var ns = 'http://www.w3.org/2000/svg', side = q.size + 8, d = '';
+    q.modules.forEach(function (row, y) {
+      row.forEach(function (on, x) { if (on) d += 'M' + (x + 4) + ' ' + (y + 4) + 'h1v1h-1z'; });
+    });
+    function el(tag, attrs) {
+      var e = document.createElementNS(ns, tag);
+      Object.keys(attrs).forEach(function (k) { e.setAttribute(k, attrs[k]); });
+      return e;
+    }
+    var svg = el('svg', { class: 'qr', viewBox: '0 0 ' + side + ' ' + side, role: 'img', 'aria-label': label, 'shape-rendering': 'crispEdges', 'data-text': text });
+    svg.appendChild(el('rect', { width: side, height: side, fill: '#fff' }));
+    svg.appendChild(el('path', { d: d, fill: '#000' }));
+    return svg;
+  }
+
+  /**
+   * The page a phone opens from the QR code: this admin page with the topic in the fragment, which browsers never
+   * send to the server. It needs no sign-in (see showPhoneSubscribe). Null for a topic ntfy would not accept.
+   */
+  function ntfyPhoneUrl(s) {
+    if (!NTFY_TOPIC_RE.test(s.topic)) return null;
+    return location.href.split('#')[0] + '#ntfy=' + s.topic + (s.server !== 'https://ntfy.sh' ? '&server=' + encodeURIComponent(s.server) : '');
+  }
+  /** The Android app's own link: it opens the ntfy app and subscribes. Null for a server under a path, which it cannot name. */
+  function ntfyAppUrl(s) {
+    var m = /^(https?):\/\/([^/?#]+)$/.exec(s.server);
+    if (!m) return null;
+    var name = location.hostname.replace(/^www\./, '') + ' feedback';
+    return 'ntfy://' + m[2] + '/' + s.topic + '?display=' + encodeURIComponent(name) + (m[1] === 'http' ? '&secure=false' : '');
+  }
+
+  /** Under an ntfy target, for the owner only: a QR code for the phone, and the topic (and server) to type in by hand. */
+  function ntfySubscribe(s) {
+    var other = s.server !== 'https://ntfy.sh';
+    var phone = ntfyPhoneUrl(s);
+    var qr = phone ? qrSvg(phone, 'QR code: opens the ntfy setup on your phone') : null;
+    return h('div', { class: 'notify-sub' },
+      qr ? h('div', { class: 'notify-qr' }, qr,
+        h('div', null,
+          h('p', null, h('strong', { text: 'Get these pings on your phone.' }), ' Scan this code with the phone’s camera. On Android, the page it opens has an Open in the ntfy app button that subscribes for you. On an iPhone, it gives you the topic to paste into the ntfy app.'),
+          h('p', { class: 'muted small' }, 'Reading this on the phone? ', h('a', { href: phone, target: '_blank', rel: 'noopener', text: 'Open that page here' }), '.'))) : null,
+      h('p', { class: 'small' }, qr ? 'Or by hand: install ' : 'To get these on your phone, install ', ntfyApps(), ', tap + and enter this topic',
+        other ? [', with Use another server set to ', h('code', { text: s.server })] : null, ':'),
+      copyBox('the ntfy topic', s.topic),
+      h('p', { class: 'muted small' }, 'Or ', ext(s.server + '/' + encodeURIComponent(s.topic), 'open it in a browser'),
+        '. Anyone who knows the topic can read these pings, so keep it, and this code, to yourself.'));
+  }
+
+  /** admin/#ntfy=<topic>[&server=<url>] as {server, topic}, or null. */
+  function ntfyFromHash(hash) {
+    if (!/^#ntfy=/.test(hash || '')) return null;
+    var q = new URLSearchParams(hash.slice(1));
+    var topic = q.get('ntfy') || '', server = (q.get('server') || 'https://ntfy.sh').replace(/\/+$/, '');
+    if (!NTFY_TOPIC_RE.test(topic) || !/^https?:\/\/[^\s/?#]+(\/[^\s?#]*)?$/i.test(server)) return null;
+    return { server: server, topic: topic };
+  }
+
+  /**
+   * What the phone sees after scanning the QR code. No sign-in and no API call: everything it needs is in the
+   * fragment. Android gets the ntfy app link (a tap, which Chrome needs before it opens an app); an iPhone, whose
+   * ntfy app has no such link, gets the topic to paste.
+   */
+  function showPhoneSubscribe(s) {
+    var app = ntfyAppUrl(s);
+    var other = s.server !== 'https://ntfy.sh';
+    var site = location.hostname.replace(/^www\./, '');
+    document.title = 'Feedback pings on your phone – ArghBox';
+    fill(root, h('main', { class: 'login phone-sub' },
+      h('div', { class: 'login-card' },
+        h('img', { src: 'logo.svg', alt: '', width: '64', height: '64', class: 'login-logo' }),
+        h('h1', { text: 'Feedback pings on this phone' }),
+        h('p', null, 'Each new feedback entry on ' + site + ' arrives as a push from ntfy, a free app.'),
+        app ? h('section', { 'data-os': 'android' },
+          h('h2', { text: 'Android' }),
+          h('a', { class: 'btn primary wide', href: app, text: 'Open in the ntfy app' }),
+          h('p', { class: 'muted small' }, 'It subscribes for you. No app yet? Get ', ext(NTFY_ANDROID, 'ntfy on Google Play'), ', then tap the button again.')) : null,
+        h('section', { 'data-os': app ? 'ios' : 'any' },
+          h('h2', { text: app ? 'iPhone' : 'Android or iPhone' }),
+          h('p', null, 'Install ntfy from the ', ext(NTFY_IOS, 'App Store'), app ? '' : [' or ', ext(NTFY_ANDROID, 'Google Play')],
+            ', tap + and paste this topic', other ? [', with Use another server set to ', h('code', { text: s.server })] : null, ':'),
+          copyBox('the ntfy topic', s.topic)),
+        h('p', { class: 'muted small', text: 'Anyone who knows the topic can read these pings, so do not share this page or its address.' }))));
+  }
+
+  /** The setup steps inside the card: how to get each service's URL, and lines ready to paste into config.php. */
+  function notifySetup(open, subscribed) {
+    var topic = subscribed ? '' : ntfyTopic();
+    function code(t) { return h('code', { text: t }); }
+    function service(id, title) {
+      var kids = Array.prototype.slice.call(arguments, 2);
+      return h('section', { 'data-service': id }, h('h3', { text: title }), kids);
+    }
+    function steps(items) { return h('ol', null, items.map(function (x) { return h('li', null, x); })); }
+    return h('details', { class: 'notify-setup', open: !!open },
+      h('summary', { text: 'How to set it up' }),
+      h('div', { class: 'connect-body' },
+        h('p', null, 'Each service below gives you a URL. Open ', code('config.php'), ' in the arghbox folder on your server and put the URL in ',
+          code("'notify' => [ ]"), ' for a ping per new entry, or in ', code("'notify_daily' => [ ]"),
+          ' for one summary a day. Add the line if it is missing. A list takes up to 5 URLs, separated by commas, and you can mix services. Upload config.php, reload this page and click Send a test.'),
+        service('ntfy', 'ntfy: a push on your phone (free, no account)', subscribed
+          ? h('p', null, 'Set up already. The topic to enter in the ntfy app is shown above, under its target.')
+          : steps([
+            ['Install ', ntfyApps(), ' or open ', ext('https://ntfy.sh/app', 'ntfy.sh/app'), ' in a browser.'],
+            ['Tap + (Subscribe to topic), keep the server ntfy.sh and enter this topic. It was made up for you just now; anyone who knows it can read your pings, so keep it to yourself.',
+              copyBox('the ntfy topic', topic, 'ntfy-topic')],
+            ['Put this line in config.php:', copyBox('the ntfy line', "'notify' => ['https://ntfy.sh/" + topic + "'],", 'ntfy-line')]
+          ])),
+        service('discord', 'Discord',
+          h('p', null, 'In your Discord server: Server Settings, Integrations, Webhooks, New Webhook. Pick the channel, then click Copy Webhook URL.')),
+        service('slack', 'Slack',
+          h('p', null, 'Create an app at ', ext('https://api.slack.com/apps', 'api.slack.com/apps'),
+            ' (From scratch). Open Incoming Webhooks, turn it on, click Add New Webhook to Workspace and pick the channel. Copy the URL that starts with ',
+            code('https://hooks.slack.com/services/'), '.')),
+        service('telegram', 'Telegram', steps([
+          ['Message ', ext('https://t.me/BotFather', '@BotFather'), ', send ', code('/newbot'), ' and keep the token it gives you.'],
+          'Send any message to your new bot, or add the bot to a group.',
+          ['Open ', code('https://api.telegram.org/bot<TOKEN>/getUpdates'), ' in a browser and find ', code('"chat":{"id":...}'), '.'],
+          ['Your URL is ', code('https://api.telegram.org/bot<TOKEN>/sendMessage?chat_id=<ID>'), '.']
+        ])),
+        service('google_chat', 'Google Chat',
+          h('p', null, 'Needs a Google Workspace account. In the space: Apps & integrations, Webhooks, Add webhook. Copy the URL that starts with ',
+            code('https://chat.googleapis.com/v1/spaces/'), '.')),
+        service('email', 'Email',
+          h('p', null, 'Use ', code('mailto:you@example.com'), '. It goes out through your host’s PHP mail(), so it suits the daily summary best. Mail sent this way can land in spam: create a mailbox on your domain and set it as the sender with ',
+            code("'notify_from' => 'ArghBox <feedback@example.com>'"), '.')),
+        service('json', 'n8n, Zapier, Make, Home Assistant or your own code',
+          h('p', null, 'Any other URL gets a POST with JSON. Start a flow with the tool’s Webhook trigger and paste its URL.')),
+        service('daily', 'One summary a day',
+          h('p', null, 'Sent after this hour in your time zone, only when something new came in. Change the address to yours:'),
+          copyBox('the daily summary lines', "'notify_daily' => ['mailto:you@example.com'],\n'notify_daily_hour' => 8,\n'notify_timezone' => '" + browserTimeZone() + "',", 'notify-daily-lines')),
+        h('p', { class: 'muted small' }, 'Tokens, your own ntfy server, the JSON fields and the limits: ',
+          ext(NOTIFY_DOCS, 'the full guide'), '.')));
+  }
+
+  /** Dashboard card: where notifications go (masked by the server), how the last sending went, a test button and the setup steps. */
   function notifyPanel(n) {
-    var docs = h('a', { href: NOTIFY_DOCS, target: '_blank', rel: 'noopener', text: 'How to set it up' });
     if (!n || (!n.instant.length && !n.daily.length)) {
       return h('section', { class: 'card notify', 'data-notify': 'off' },
         h('h2', { text: 'Notifications' }),
         h('p', null, 'Get a ping on your phone or in your chat when a visitor sends something: ntfy, Discord, Slack, Telegram, Google Chat, email or any webhook. Free, no account needed for ntfy.'),
-        h('p', { class: 'muted small' }, 'Add ', h('code', { text: 'notify' }), ' (each new entry) or ', h('code', { text: 'notify_daily' }),
-          ' (one summary a day) to config.php. ', docs, '.'));
+        notifySetup(true));
     }
     var rows = [];
     n.instant.forEach(function (t) { rows.push(['Each new entry', t]); });
@@ -952,14 +1105,20 @@
         }).then(function () { btn.disabled = false; });
       }, 'small');
     }
+    var seen = {};
     return h('section', { class: 'card notify', 'data-notify': 'on' },
       h('h2', { text: 'Notifications' }),
       h('ul', { class: 'notify-list' }, rows.map(function (r) {
-        return h('li', null, chip(r[0]), ' ', h('span', { text: (NOTIFY_FORMATS[r[1].format] || r[1].format) + ' · ' + r[1].target }));
+        var s = r[1].subscribe;
+        var key = s ? s.server + '/' + s.topic : '';
+        var sub = s && !seen[key] ? ntfySubscribe(s) : null;
+        if (s) seen[key] = true;
+        return h('li', null, chip(r[0]), ' ', h('span', { text: (NOTIFY_FORMATS[r[1].format] || r[1].format) + ' · ' + r[1].target }), sub);
       })),
       lastEl,
-      h('p', { class: 'row' }, btn, h('span', { class: 'muted small' }, 'Pings pause after ' + n.per_hour + ' an hour. ', docs, '.')),
-      out);
+      h('p', { class: 'row' }, btn, h('span', { class: 'muted small', text: 'Pings pause after ' + n.per_hour + ' an hour.' })),
+      out,
+      notifySetup(false, Object.keys(seen).length > 0));
   }
 
   /** A text box with a Copy button. */
@@ -1273,5 +1432,7 @@
     if (main) { csrf = ''; showLogin('Your session ended. Sign in again.', 'bad'); }
   };
 
-  boot(false);
+  var phoneTopic = ntfyFromHash(location.hash);
+  if (phoneTopic) showPhoneSubscribe(phoneTopic);
+  else boot(false);
 })();

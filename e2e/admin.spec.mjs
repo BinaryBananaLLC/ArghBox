@@ -612,7 +612,7 @@ test('connect your AI: MCP command with this install URL and no token, feed URL,
   await expect(page.locator('details.connect')).toContainText('read-only token');
   await expect(page.locator('#feed-url')).toHaveText(`${stack.arghboxUrl}api.php?action=feed`);
   await page.getByRole('button', { name: 'Copy the MCP command' }).click();
-  await expect(page.locator('.copy-status').first()).toHaveText(/Copied|Copy failed/);
+  await expect(page.locator('details.connect .copy-status').first()).toHaveText(/Copied|Copy failed/);
 });
 
 test('read-only actor: write controls are hidden', async ({ page, stack }) => {

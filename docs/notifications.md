@@ -2,6 +2,8 @@
 
 Get a ping when a visitor sends something, so new entries never sit unread. It's free, there's nothing to install on the server, and you don't need a cron job.
 
+The short version of this guide is on your admin page: **Dashboard**, **Notifications**, **How to set it up**. It also makes up a random ntfy topic for you.
+
 ## Pick a service
 
 | You want | Use | Cost |
@@ -123,7 +125,7 @@ Any other URL receives a `POST` with `Content-Type: application/json`:
 
 ## Checking that it works
 
-- **Admin page, Notifications card:** shows where messages go (shortened, so the secret parts stay hidden), how the last sending went, and a **Send a test** button. Only the owner can send a test, at most 10 an hour.
+- **Admin page, Notifications card:** shows where messages go (shortened, so the secret parts stay hidden), how the last sending went, and a **Send a test** button. Only the owner can send a test, at most 10 an hour. Signed in as the owner, you also see each ntfy topic in full, with a Copy button, and a QR code: scan it with a phone's camera to get a page with an **Open in the ntfy app** button (Android) or the topic to paste (iPhone).
 - **Health check:** `api.php?action=health`, called with your token, lists config problems. These include ignored targets, an unknown time zone, a bad `notify_from`, and `mail()` turned off.
 - **error.log** in the data folder gets one line per failed sending: `notify: ntfy ntfy.sh/argh… failed: ...`.
 

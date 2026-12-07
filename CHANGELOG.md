@@ -4,6 +4,11 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Changed
+
+- **Notification setup steps on the admin page.** The dashboard's Notifications card has a "How to set it up" section (open while nothing is set up) with the steps for ntfy, Discord, Slack, Telegram, Google Chat, email and webhooks, and where the URL goes in `config.php`. It makes up a random ntfy topic for you with the `notify` line ready to copy, and gives the daily summary lines with your time zone. Before, the card only linked to the guide on GitHub.
+- **Your ntfy topic, ready to subscribe to, with a QR code.** Under an ntfy target, the card now shows the owner a QR code: scan it with the phone's camera and it opens a page with an **Open in the ntfy app** button on Android, which subscribes for you under the name "<your site> feedback", and the topic with a Copy button on an iPhone. The page needs no sign-in, and the topic travels in the link's fragment, so it never reaches your server or its logs. The card also gives the topic (and server, when it is not ntfy.sh) to type in by hand, the app links and a link that opens it in a browser. The QR encoder is a new file, `admin/qr.js`, with no dependencies. Only the owner sees it: `admin.stats` returns `subscribe: {server, topic}` for ntfy targets to the owner only, never to the triage or read token, and never a token or password. Everywhere else targets stay masked.
+
 ## [0.3.0] - 2026-12-06
 
 ### Added

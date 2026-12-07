@@ -43,6 +43,7 @@ if (!$abHttps && !$abLoopback) {
   <noscript><p class="boot-note">The ArghBox admin page needs JavaScript.</p></noscript>
   <p class="boot-note" id="boot-note">Loading...</p>
 </div>
+<script src="qr.js"></script>
 <script src="admin.js"></script>
 </body>
 </html>

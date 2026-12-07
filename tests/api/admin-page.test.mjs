@@ -22,9 +22,9 @@ test('admin page: security headers, noindex, no inline script or style, relative
     assert.match(html, /<meta name="robots" content="noindex">/);
     assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)[^>]*>/);
     assert.doesNotMatch(html, /<style|\sstyle=|\son\w+=/i);
-    assert.match(html, /src="admin\.js"/);
+    assert.match(html, /src="qr\.js"><\/script>\s*<script src="admin\.js"/, 'the QR encoder loads before the page script');
     assert.match(html, /href="admin\.css"/);
-    for (const f of ['admin.js', 'admin.css', 'logo.svg']) {
+    for (const f of ['admin.js', 'qr.js', 'admin.css', 'logo.svg']) {
       const r = await fetch(`${box.url}admin/${f}`);
       assert.equal(r.status, 200);
       // Read the body: on Windows, Node 22's fetch crashes (undici "assert(!this.paused)") when the
@@ -32,7 +32,9 @@ test('admin page: security headers, noindex, no inline script or style, relative
       await r.arrayBuffer();
     }
     assert.equal(fs.readFileSync(path.join(ARGHBOX_DIR, 'admin', 'logo.svg'), 'utf8').includes('ArghBox'), true);
-    assert.doesNotMatch(fs.readFileSync(path.join(ARGHBOX_DIR, 'admin', 'admin.js'), 'utf8'), /innerHTML|insertAdjacentHTML|document\.write/);
+    for (const f of ['admin.js', 'qr.js']) {
+      assert.doesNotMatch(fs.readFileSync(path.join(ARGHBOX_DIR, 'admin', f), 'utf8'), /innerHTML|insertAdjacentHTML|document\.write/, f);
+    }
   } finally {
     await box.stop();
   }

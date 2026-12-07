@@ -33,7 +33,7 @@ Options -Indexes
   </FilesMatch>
   # The mobile app page changes with each release: always revalidate. no-transform keeps Cloudflare from injecting
   # scripts (its analytics beacon) that the page's CSP would block. Same for the admin assets, which have no ?v=.
-  <FilesMatch "^(app\.html|admin\.(css|js))$">
+  <FilesMatch "^(app\.html|admin\.(css|js)|qr\.js)$">
     Header set Cache-Control "no-cache, no-transform"
   </FilesMatch>
   # The app page must not be framed (a meta CSP cannot set frame-ancestors).

@@ -85,16 +85,38 @@ describe('instant pings', () => {
       assert.match(json.json.entries[0].admin_url, /\/admin\/#pending$/);
       assert.match(json.json.text, /^New bug on Test Box\n/);
 
-      // The admin page sees where pings go (masked) and how the last one went.
+      // The admin page sees where pings go (masked) and how the last one went. Only the owner also gets the
+      // ntfy topic, to type into the ntfy app; the triage and read tokens never see it.
       const st = (await box.admin('admin.stats')).json.notify;
       assert.equal(st.instant.length, 5);
       assert.deepEqual(st.instant.map((t) => t.format), ['ntfy', 'discord', 'slack', 'telegram', 'json']);
       assert.ok(st.instant[0].target.endsWith('/my-s…'), st.instant[0].target);
-      assert.ok(!JSON.stringify(st).includes('my-secret-topic') && !JSON.stringify(st).includes('ABC') && !JSON.stringify(st).includes('tk_secret'));
+      assert.deepEqual(st.instant[0].subscribe, { server: `${hook.url}/ntfy`, topic: 'my-secret-topic' });
+      assert.ok(st.instant.slice(1).every((t) => !('subscribe' in t)), 'only ntfy targets have a topic to subscribe to');
+      assert.ok(!JSON.stringify(st).includes('ABC') && !JSON.stringify(st).includes('tk_secret'));
+      for (const other of [await box.triage('admin.stats'), await box.read('admin.stats')]) {
+        assert.equal(other.status, 200);
+        assert.equal(other.json.notify.instant[0].target, st.instant[0].target);
+        assert.ok(!JSON.stringify(other.json.notify).includes('my-secret-topic'));
+      }
       assert.equal(st.daily.length, 0);
       assert.equal(st.last.event, 'entry');
       assert.equal(st.last.results.length, 5);
       assert.ok(st.last.results.every((x) => x.ok && x.when === 'instant'));
+    });
+  });
+
+  test('own ntfy server: the owner gets its server and topic without the password; sending still uses it', async () => {
+    await withBox((u) => ({ notify: [{ url: u.replace('http://', 'HTTP://me:pw-secret-9@') + '/root/Team-Topic/?x=1', format: 'ntfy' }] }), async (box, hook) => {
+      const st = (await box.admin('admin.stats')).json.notify;
+      assert.deepEqual(st.instant[0].subscribe, { server: `${hook.url}/root`, topic: 'Team-Topic' });
+      assert.doesNotMatch(JSON.stringify(st), /pw-secret-9/);
+      const r = await box.admin('admin.notify_test', { body: {} });
+      assert.equal(r.json.results[0].ok, true, JSON.stringify(r.json));
+      const [q] = await hook.waitFor(1);
+      assert.equal(q.url, '/root/?x=1');
+      assert.equal(q.json.topic, 'Team-Topic');
+      assert.equal(q.headers.authorization, 'Basic ' + Buffer.from('me:pw-secret-9').toString('base64'));
     });
   });
 
@@ -339,7 +361,7 @@ describe('config checks', () => {
     });
     try {
       const st = (await box.admin('admin.stats')).json.notify;
-      assert.deepEqual(st.instant, [{ target: 'ntfy.sh/good…', format: 'ntfy' }]);
+      assert.deepEqual(st.instant, [{ target: 'ntfy.sh/good…', format: 'ntfy', subscribe: { server: 'https://ntfy.sh', topic: 'good-topic' } }]);
       assert.deepEqual(st.daily.map((t) => t.format), ['discord', 'slack', 'telegram', 'google_chat', 'email']);
       assert.deepEqual(st.daily.map((t) => t.target), ['discord.com/…', 'hooks.slack.com/…', 'api.telegram.org/…', 'chat.googleapis.com/…', 'm…@example.com']);
       assert.doesNotMatch(JSON.stringify(st), /secret|SECRET/);

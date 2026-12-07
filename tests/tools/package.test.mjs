@@ -152,6 +152,6 @@ test('arghbox help, version and unknown commands', () => {
 test('.htaccess: app-page.js and arghbox-preview.js are cached like the other scripts; app.html and the admin assets revalidate with no-transform', () => {
   const ht = fs.readFileSync(path.join(REPO, 'arghbox', '.htaccess'), 'utf8')
   assert.match(ht, /\^\(arghbox\|arghbox-app\|arghbox-preview\|app-page\)\\.js\$/)
-  assert.match(ht, /<FilesMatch "\^\(app\\.html\|admin\\.\(css\|js\)\)\$">\s*Header set Cache-Control "no-cache, no-transform"/)
+  assert.match(ht, /<FilesMatch "\^\(app\\.html\|admin\\.\(css\|js\)\|qr\\.js\)\$">\s*Header set Cache-Control "no-cache, no-transform"/)
   assert.match(ht, /<FilesMatch "\^app\\\.html\$">\s*Header set X-Frame-Options "DENY"\s*Header set Content-Security-Policy "frame-ancestors 'none'"/)
 })
