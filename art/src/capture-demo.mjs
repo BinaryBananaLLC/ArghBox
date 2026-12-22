@@ -36,6 +36,7 @@ try {
   const page = await browser.newPage({ viewport: { width: W, height: H }, colorScheme: 'light' });
   await page.goto(site.url);
   await page.locator('#arghbox-root .t').waitFor();
+  await page.addStyleTag({ content: '.demo-bar{display:none!important}' }); // the notes for people who try the demo
   await page.evaluate(overlay, RUN);
   await page.waitForTimeout(400);
 
@@ -122,7 +123,8 @@ try {
 
 // ---- encode: one palette, and only the pixels that changed since the last frame ----
 const shots = frames.map((f) => ({ delay: f.delay, data: PNG.sync.read(f.png).data }));
-const palette = quantize(Buffer.concat(shots.filter((_, i) => i % 8 === 0).map((s) => s.data)), 255, { format: 'rgb565' });
+const palette = quantize(Buffer.concat(shots.filter((_, i) => i % 8 === 0).map((s) => s.data)), 254, { format: 'rgb565' });
+palette.push([255, 255, 255]); // white stays white (the quantizer blends it with the page's pale blue)
 palette.push([255, 0, 255]); // slot 255: transparent (unchanged pixels)
 const merged = [];
 for (const s of shots) {

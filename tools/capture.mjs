@@ -1,14 +1,16 @@
 #!/usr/bin/env node
 // Takes the README screenshots of the real widget and the real admin page with Playwright.
 // It starts the real backend on throwaway data seeded with tests/fixtures/demo-seed.json, stubs Turnstile,
-// and writes PNGs to docs/images/.
+// and writes PNGs to docs/images/. The admin page after an AI run and the phone come from the GitHub Pages demo.
 //
 //   node tools/capture.mjs            (needs `npx playwright install chromium`)
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, devices } from '@playwright/test';
 import { startRealStack, demoSeed } from '../e2e/support/real-stack.mjs';
+import { buildPages, servePages } from './build-pages.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '..');
@@ -137,6 +139,42 @@ try {
       clip: { x: Math.max(0, b.x - 24), y: Math.max(0, b.y + scrollY - 24), width: b.width + 48, height: Math.min(b.height, 640) + 24 },
     });
     await context.close();
+  }
+
+  // ------------------------------------------------------- the GitHub Pages demo: a triage run, the phone
+  const pagesDir = fs.mkdtempSync(path.join(os.tmpdir(), 'arghbox-pages-'));
+  buildPages({ out: pagesDir });
+  const pages = await servePages({ dir: pagesDir });
+  try {
+    for (const [colorScheme, suffix] of [['light', ''], ['dark', '-dark']]) {
+      {
+        const { page, context } = await newPage({ viewport: { width: 1040, height: 780 }, deviceScaleFactor: 1, colorScheme });
+        await page.goto(pages.url + 'arghbox/admin/');
+        await page.locator('input[type=password]').fill('demo');
+        await page.keyboard.press('Enter');
+        await page.getByRole('heading', { name: 'Last triage run' }).waitFor();
+        await page.addStyleTag({ content: '.demo-note{display:none!important}' }); // the notes for people who try the demo
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: shot(`admin-run${suffix}.png`) });
+        await context.close();
+      }
+      {
+        const { page, context } = await newPage({ colorScheme });
+        await page.goto(pages.url);
+        await page.locator('#phone-feedback').click();
+        const app = page.frameLocator('#phone iframe');
+        await app.locator('.card').first().waitFor();
+        // the phone is short: without the demo's notes and the filters, the picture shows the ideas
+        await app.locator('.panel').evaluate((el) => el.querySelectorAll('.wel, .row, .q, .chips, h3').forEach((x) => { x.style.display = 'none'; }));
+        await page.mouse.move(0, 0); // no hover underline
+        await page.waitForTimeout(500);
+        await page.locator('#phone').screenshot({ path: shot(`mobile-app${suffix}.png`) });
+        await context.close();
+      }
+    }
+  } finally {
+    await pages.close();
+    fs.rmSync(pagesDir, { recursive: true, force: true });
   }
   console.log(`Screenshots written to ${path.relative(process.cwd(), OUT) || OUT}`);
 } finally {
