@@ -75,7 +75,7 @@ nav { margin-left: auto; display: flex; gap: 1.25rem; flex-wrap: wrap; align-ite
 nav a { color: var(--muted); text-decoration: none; font-weight: 600; font-size: .95rem; }
 nav a:hover { color: var(--ink); }
 .fb-icon { display: inline-flex; align-items: center; color: var(--muted); }
-.fb-icon svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.fb-icon svg { fill: currentColor; }
 
 .hero { padding: 3.5rem 0 2.5rem; display: grid; gap: 2.5rem; grid-template-columns: 1.15fr .85fr; align-items: center; }
 .hero h1 { font-size: clamp(2rem, 5vw, 3.1rem); line-height: 1.1; margin: 0 0 1rem; letter-spacing: -.025em; }

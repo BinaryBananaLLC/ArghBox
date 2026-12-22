@@ -829,9 +829,8 @@ window.ArghBox = {
   into the shadow root as a constructable stylesheet (`adoptedStyleSheets`, every supported browser
   has it; the app keeps a `<style>` fallback). Nothing else in the host DOM: the Turnstile
   container (below) is a child of `#arghbox-root` and exists only during a challenge.
-- Renders the tab: vertical "Feedback" label on the chosen edge under the ArghBox mascot (the pixel
-  box as an ink silhouette, `art/tab-icon.svg`, an inline SVG built with `createElementNS`) on a
-  white badge, and the ×
+- Renders the tab: vertical "Feedback" label on the chosen edge under the ArghBox icon (the split
+  "?!" tile in white, `art/tab-icon.svg`, an inline SVG built with `createElementNS`), and the ×
   (a separate button with `aria-label="Hide feedback button"`). Keyboard focusable, visible
   focus ring, respects `prefers-reduced-motion`.
 - Prefetches `arghbox-app.js` on tab `pointerenter`, `focus` or `touchstart`; loads it on click
@@ -951,7 +950,7 @@ window.ArghBox = {
 - **Errors**: every error code from section 6 maps to a friendly string; `rate_limited` shows
   the wait in minutes. The dialog never shows raw JSON.
 - **Credit**: when `credit` is true and `data-credit` is not `off`, a small "Powered by ArghBox" link
-  with the ArghBox mascot in its own colours (`art/logo-mark-small.svg`) in the footer, to `https://arghbox.com/`
+  with the ArghBox mark (`art/logo-mark.svg`, its tile in the text colour) in the footer, to `https://arghbox.com/`
   (`rel="noopener"`, `target="_blank"`).
 - **What the box is for**: every view says it in plain words. The list is titled "Ideas, bugs and questions",
   with "Suggest an idea, report a bug or ask a question about {site}. No account needed."; the add form says

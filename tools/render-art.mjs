@@ -47,7 +47,7 @@ async function svgToPng(svgFile, pngFile, scale = 2) {
 }
 /** Mark centred on a square canvas. kind: 'small' | 'full'. */
 async function icon(size, out, { svgName, markFrac, bg = null, radius = 0 }) {
-  const m = size >= 64 ? Math.round(size * markFrac / 16) * 16 : Math.round(size * markFrac); // whole pixels per mascot pixel
+  const m = Math.round(size * markFrac);
   const html = `<div style="width:${size}px;height:${size}px;display:flex;align-items:center;justify-content:center;background:${bg || 'transparent'};border-radius:${radius}px"><img src="${url(join(art, svgName))}" width="${m}" height="${m}"></div>`;
   const buf = await shotHtml(html, size, size, 1, out);
   if (out) console.log('  ', out.replace(root, '.'), `${size}x${size}`);
@@ -62,14 +62,14 @@ for (const name of ['logo-horizontal', 'logo-horizontal-dark', 'banner']) {
 
 // ---- favicons and app icons ----
 console.log('Icons');
-const png16 = await icon(16, null, { svgName: 'logo-mark-small.svg', markFrac: 1 });
-const png32 = await icon(32, join(brand, 'favicon-32.png'), { svgName: 'logo-mark-small.svg', markFrac: 1 });
-const png48 = await icon(48, null, { svgName: 'logo-mark-small.svg', markFrac: 1 });
+const png16 = await icon(16, null, { svgName: 'logo-mark.svg', markFrac: 1 });
+const png32 = await icon(32, join(brand, 'favicon-32.png'), { svgName: 'logo-mark.svg', markFrac: 1 });
+const png48 = await icon(48, null, { svgName: 'logo-mark.svg', markFrac: 1 });
 writeFileSync(join(brand, 'favicon.ico'), buildIco([[16, png16], [32, png32], [48, png48]]));
 console.log('   ./art/brand/favicon.ico 16+32+48');
 await icon(180, join(brand, 'apple-touch-icon.png'), { svgName: 'logo-mark.svg', markFrac: 0.8, bg: BG });
-await icon(192, join(brand, 'icon-192.png'), { svgName: 'logo-mark.svg', markFrac: 0.8, bg: BG, radius: 42 });
-await icon(512, join(brand, 'icon-512.png'), { svgName: 'logo-mark.svg', markFrac: 0.8, bg: BG, radius: 112 });
+await icon(192, join(brand, 'icon-192.png'), { svgName: 'logo-mark.svg', markFrac: 1 });
+await icon(512, join(brand, 'icon-512.png'), { svgName: 'logo-mark.svg', markFrac: 1 });
 await icon(512, join(brand, 'icon-maskable-512.png'), { svgName: 'logo-mark.svg', markFrac: 0.6, bg: BG });
 
 // ---- social images ----

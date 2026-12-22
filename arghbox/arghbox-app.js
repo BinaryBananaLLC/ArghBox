@@ -43,7 +43,7 @@
     '.pri:not([disabled]):hover{background:color-mix(in srgb,var(--acs) 85%,#000)}.tabs button:hover,.rp:hover{color:var(--fg)}}' +
     '.sec{border:1.5px solid var(--ib)}' +
     '.cr{text-align:center;font-size:12px}.cr a{color:var(--mut)}' +
-    '.mk{width:16px;height:16px;margin-right:5px;vertical-align:-3px;shape-rendering:crispEdges}' +
+    '.mk{width:16px;height:16px;margin-right:5px;vertical-align:-3px;fill:var(--fg)}' +
     '.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}' +
     '.tabs{display:flex;flex:1;background:var(--card);border-radius:12px;padding:3px;gap:3px;min-width:200px}' +
     '.tabs button{flex:1;min-height:44px;border-radius:9px;font-weight:600;color:var(--mut);text-align:center}' +
@@ -379,17 +379,18 @@
     s.appendChild(g);
     return s;
   }
-  // the ArghBox mascot in its colours (art/logo-mark-small.svg) for the credit
+  // the ArghBox mark (art/logo-mark.svg) for the credit: the tile takes the text colour, so it shows on light and dark
   function mark() {
     var NS = 'http://www.w3.org/2000/svg', g = document.createElementNS(NS, 'svg');
-    g.setAttribute('viewBox', '0 0 16 16');
+    g.setAttribute('viewBox', '0 0 24 24');
     g.setAttribute('class', 'mk');
     g.setAttribute('aria-hidden', 'true');
-    [['#38BDF8', 'M1 2h14v1H1z'], ['#0EA5E9', 'M1 3h14v1H1z'], ['#7DD3FC', 'M2 5h12v9H2z'],
-      ['#1E2430', 'M0 1h16v4H0zM1 5h14v10H1zM1 2v2h14V2zM2 5v9h12V5zM3 7h2v1H3zM5 8h1v3H4V9h1zM11 7h2v1h-2zM10 8h1v1h1v2h-2zM6 12h4v1H6zM5 13h1v1H5zM10 13h1v1h-1z']
+    [['', 'M1 6a5 5 0 0 1 5-5h12a5 5 0 0 1 5 5v12a5 5 0 0 1-5 5H6a5 5 0 0 1-5-5zM5.5 17a1 1 0 0 0 2 0 1 1 0 0 0-2 0zM3 9.5a1 1 0 0 0 2 0 1.5 1.5 0 1 1 2.25 1.3 3.5 3.5 0 0 0-1.75 3 1 1 0 0 0 2 0 1.5 1.5 0 0 1 .75-1.3A3.5 3.5 0 1 0 3 9.5z'],
+      ['#7DD3FC', 'M12 3v18h6a3 3 0 0 0 3-3V6a3 3 0 0 0-3-3z'],
+      ['#1E2430', 'M15.5 17a1 1 0 0 1 2 0 1 1 0 0 1-2 0zM15.5 7a1 1 0 0 1 2 0v7a1 1 0 0 1-2 0z']
     ].forEach(function (p) {
       var e = g.appendChild(document.createElementNS(NS, 'path'));
-      e.setAttribute('fill', p[0]);
+      if (p[0]) e.setAttribute('fill', p[0]);
       e.setAttribute('d', p[1]);
     });
     return g;

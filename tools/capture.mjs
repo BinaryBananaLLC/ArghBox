@@ -85,8 +85,8 @@ try {
   {
     const { page, context } = await newPage({ colorScheme: 'light' });
     await openList(page);
-    await panel(page).getByRole('button', { name: 'Add your argh' }).click();
-    await panel(page).getByLabel('In a few words').pressSequentially('Dark theme for the dialog', { delay: 20 });
+    await panel(page).getByRole('button', { name: 'Add an idea, bug or question' }).click();
+    await panel(page).getByLabel('Title').pressSequentially('Dark theme for the dialog', { delay: 20 });
     await panel(page).locator('.sim, [class*=similar], .sg').first().waitFor({ timeout: 4000 }).catch(() => {});
     await page.waitForTimeout(600);
     await page.screenshot({ path: shot('add-similar.png') });

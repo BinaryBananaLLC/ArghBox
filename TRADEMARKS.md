@@ -1,6 +1,6 @@
 # Trademarks
 
-ArghBox™ and the ArghBox logo (the red box with the yellow "argh" burst) are trademarks of BinaryBanana LLC.
+ArghBox™ and the ArghBox logo (the split tile with "?" on the dark half and "!" on the light-blue half) are trademarks of BinaryBanana LLC.
 
 The code stays MIT licensed. You can use, copy, change, fork, host and sell it, as the [licence](LICENSE) says. The licence covers the code. It does not cover the name and the logo, because they tell people where something comes from. This page says how you can use them. The goal is simple: anyone who sees "ArghBox" should get the real ArghBox or something that is clearly about it.
 

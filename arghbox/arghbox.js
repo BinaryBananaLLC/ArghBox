@@ -37,7 +37,7 @@
     '.l{writing-mode:vertical-rl}[data-pos=left] .l{transform:rotate(180deg)}' +
     '.x{line-height:32px;text-align:center;font-size:20px;border-block:1px solid #fff6}' +
     '.tw :focus-visible{outline:3px solid #fff;outline-offset:-5px}' +
-    '.t svg{width:28px;padding:3px;border-radius:6px;background:#fff;fill:#1E2430;shape-rendering:crispEdges}' +
+    '.t svg{width:28px;fill:#fff}' +
     '.m{position:absolute;right:48px;width:240px;padding:10px;border-radius:10px;background:#2b1d1a;color:#fff}[data-pos=left] .m{right:auto;left:48px}';
 
   var cfg, wrap, shadow, host, tw, tabBtn, ctl, appP, prefetched;
@@ -169,8 +169,8 @@
     tabBtn.className = 't';
     tabBtn.setAttribute('aria-haspopup', 'dialog');
     var NS = 'http://www.w3.org/2000/svg', svg = tabBtn.appendChild(document.createElementNS(NS, 'svg'));
-    svg.setAttribute('viewBox', '0 0 16 16');
-    svg.appendChild(document.createElementNS(NS, 'path')).setAttribute('d', 'M0 1h16v4H0zM1 5h14v10H1zM1 2v2h14V2zM2 5v9h12V5zM3 7h2v1H3zM5 8h1v3H4V9h1zM11 7h2v1h-2zM10 8h1v1h1v2h-2zM6 12h4v1H6zM5 13h1v1H5zM10 13h1v1h-1z');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.appendChild(document.createElementNS(NS, 'path')).setAttribute('d', 'M1 6a5 5 0 0 1 5-5h12a5 5 0 0 1 5 5v12a5 5 0 0 1-5 5H6a5 5 0 0 1-5-5zM12 3v18h6a3 3 0 0 0 3-3V6a3 3 0 0 0-3-3zM15.5 17a1 1 0 0 1 2 0 1 1 0 0 1-2 0zM15.5 7a1 1 0 0 1 2 0v7a1 1 0 0 1-2 0zM5.5 17a1 1 0 0 0 2 0 1 1 0 0 0-2 0zM3 9.5a1 1 0 0 0 2 0 1.5 1.5 0 1 1 2.25 1.3 3.5 3.5 0 0 0-1.75 3 1 1 0 0 0 2 0 1.5 1.5 0 0 1 .75-1.3A3.5 3.5 0 1 0 3 9.5z');
     tabBtn.appendChild(document.createElement('span')).className = 'l';
     tabBtn.lastChild.textContent = label;
     tabBtn.onclick = function () { open({}); };

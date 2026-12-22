@@ -49,13 +49,13 @@ test('tab renders on the right edge by default, on the left with data-position, 
   expect(Math.round(box.x + box.width)).toBe(vp.width)
   expect(Math.abs(box.y + box.height / 2 - vp.height / 2)).toBeLessThan(2)
   await expect(tab(page)).toHaveText('Feedback')
-  // the ArghBox mark (the pixel box, one ink path) on a white badge above the label
+  // the ArghBox icon (the split ?! tile, one white path) right on the tab, above the label
   const icon = await page.evaluate(() => {
     const svg = document.querySelector('#arghbox-root').shadowRoot.querySelector('.t svg')
     const r = svg.getBoundingClientRect()
     return { w: Math.round(r.width), h: Math.round(r.height), paths: svg.querySelectorAll('path').length, badge: getComputedStyle(svg).backgroundColor, ink: getComputedStyle(svg.querySelector('path')).fill }
   })
-  expect(icon).toEqual({ w: 34, h: 34, paths: 1, badge: 'rgb(255, 255, 255)', ink: 'rgb(30, 36, 48)' })
+  expect(icon).toEqual({ w: 28, h: 28, paths: 1, badge: 'rgba(0, 0, 0, 0)', ink: 'rgb(255, 255, 255)' })
 
   await load(page, servers, { 'data-position': 'left', 'data-offset': '30' })
   box = await page.locator('#arghbox-root .tw').boundingBox()
@@ -1278,7 +1278,7 @@ test('credit link: shown by default, hidden by data-credit=off and by the server
   await openDialog(page)
   const link = panel(page).getByRole('link', { name: 'Powered by ArghBox' })
   await expect(link).toHaveAttribute('href', 'https://arghbox.com/')
-  await expect(link.locator('svg.mk path')).toHaveCount(4) // the ArghBox mascot in its colours (lid, lid shadow, front, ink) next to the words
+  await expect(link.locator('svg.mk path')).toHaveCount(3) // the ArghBox mark (tile, blue half, exclamation mark) next to the words
   await expect(link).toHaveAttribute('rel', 'noopener')
   await expect(link).toHaveAttribute('target', '_blank')
   await load(page, servers, { 'data-credit': 'off' })
