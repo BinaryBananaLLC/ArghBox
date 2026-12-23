@@ -4,6 +4,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-23
+
 ### Changed
 
 - **A new icon that reads as help.** The Feedback tab, the "Powered by ArghBox" credit, the admin page, the favicons and the logo now show a split tile: "?" on one half, "!" on the other. It says "ask or tell us" without a label and does not get mixed up with a site's own help or FAQ icon. On the tab it is white, straight on your accent colour.
