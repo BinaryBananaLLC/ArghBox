@@ -591,7 +591,25 @@
     }
     return {
       site: { name: cfg.site_name }, welcome: cfg.welcome, max_links: cfg.max_links, version: VERSION, turnstile_site_key: SITE_KEY,
-      moderation: cfg.moderation, credit: cfg.credit, contact: cfg.contact, app_pass: true, types: TYPES.map(function (id) { return { id: id }; }), entries: entries, tag_counts: tagCounts, voted: voted
+      moderation: cfg.moderation, credit: cfg.credit, contact: cfg.contact, app_pass: true, types: TYPES.map(function (id) { return { id: id }; }), changelog: true, entries: entries, tag_counts: tagCounts, voted: voted
+    };
+  }
+
+  // "What's new" (changelog.json on a real site): the made-up releases of Contoso Tasks
+  function hChangelog() {
+    function day(ago) { return new Date(Date.now() - ago * 864e5).toISOString().slice(0, 10); }
+    return {
+      versions: [
+        { version: '3.2', date: day(4), title: 'Calendar view', items: [
+          { type: 'new', text: 'See your tasks on a calendar. Drag one to another day to move it.' },
+          { type: 'improved', text: 'Search finds words inside checklists too.' },
+          { type: 'fixed', text: 'Reminders no longer arrive twice after a time zone change.' }
+        ] },
+        { version: '3.1', date: day(25), title: null, items: [
+          { type: 'new', text: 'Share a list with one link. Many of you asked for this one, thank you for the votes!' },
+          { type: 'fixed', text: 'Long task names wrap on small phones.' }
+        ] }
+      ]
     };
   }
 
@@ -1305,7 +1323,7 @@
 
   // ---- Routing (router.php) -----------------------------------------------------------
 
-  var PUBLIC_ROUTES = { list: ['GET', hList], session: ['POST', hSession], add: ['POST', hAdd], vote: ['POST', hVote], report: ['POST', hReport], mine: ['POST', hMine] };
+  var PUBLIC_ROUTES = { list: ['GET', hList], session: ['POST', hSession], add: ['POST', hAdd], vote: ['POST', hVote], report: ['POST', hReport], mine: ['POST', hMine], changelog: ['GET', hChangelog] };
   var ADMIN_ROUTES = {
     'admin.me': ['GET', hMe], 'admin.logout': ['POST', hLogout], 'admin.queue': ['GET', hQueue], 'admin.apply': ['POST', hApply],
     'admin.create': ['POST', hCreate], 'admin.update': ['POST', hUpdate], 'admin.comment': ['POST', hComment],

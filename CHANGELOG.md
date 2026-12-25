@@ -4,6 +4,19 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Added
+
+- **What's new.** Tell visitors what changed: put a `changelog.json` next to `config.php` and the dialog gets a "What's new" tab with your notes per version, marked New, Improved or Fixed. Texts can be in several languages and may hold links, written as `[Calendar](https://example.com/calendar)`. A version without a `date` is a draft that only you see, so a deploy script can date it when it goes live. Without the file nothing changes. Link to the tab with `#arghbox-news`, `ArghBox.open({ view: 'news' })` or `app.html?view=news`. The API has a new `changelog` action, `list` says whether there are notes, the health check tells the owner when the file is broken, and the installer never touches it. See `docs/configuration.md`, "What's new". On nginx or OpenLiteSpeed with `config.php` inside `arghbox/`, add `changelog\.json` to your deny rule first (`docs/install.md`), so nobody can download your drafts.
+
+### Changed
+
+- The arrow keys move through the dialog's tabs one at a time, and Home and End go to the first and last one.
+
+### Fixed
+
+- The texts of your own entry types follow the page's language, also when the dialog itself has no translation for it. Before, a Polish page got the English text even when you had written a Polish one.
+- A line break or a tab in such a text no longer glues two words together.
+
 ## [0.5.0] - 2026-12-23
 
 ### Changed

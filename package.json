@@ -45,6 +45,7 @@
   "files": [
     "arghbox/",
     "!arghbox/config.php",
+    "!arghbox/changelog.json",
     "!arghbox/**/*.sqlite*",
     "!arghbox/i18n/.translate-state.json",
     "!arghbox/data/*",

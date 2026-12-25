@@ -36,7 +36,7 @@ export function writeConfig(file, cfg) {
   fs.writeFileSync(file, `<?php\nreturn json_decode(<<<'JSON'\n${JSON.stringify(cfg)}\nJSON\n, true);\n`);
 }
 
-export async function startArghBox({ config = {}, noConfig = false, env = {}, turnstile = true, workers = 1, ini = {} } = {}) {
+export async function startArghBox({ config = {}, noConfig = false, env = {}, turnstile = true, workers = 1, ini = {}, changelog } = {}) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'arghbox-test-'));
   const dataDir = path.join(tmp, 'data');
   fs.mkdirSync(dataDir, { recursive: true });
@@ -64,6 +64,8 @@ export async function startArghBox({ config = {}, noConfig = false, env = {}, tu
     ...config,
   };
   if (!noConfig) writeConfig(configPath, cfg);
+  // changelog.json next to config.php (the What's new notes): an object, or a string written as it is
+  if (changelog !== undefined) fs.writeFileSync(path.join(tmp, 'changelog.json'), typeof changelog === 'string' ? changelog : JSON.stringify(changelog));
   let php;
   try {
     php = await startPhpServer({

@@ -111,6 +111,7 @@ Upgrading is then `npm install --save-dev arghbox@latest`. For the `?v=` in the 
 ## What else is in the box
 
 - **Public roadmap and changelog.** Post your own plans next to visitor requests. Mark them Planned, In progress or Done.
+- **What's new.** Drop a `changelog.json` next to your config and visitors get a "What's new" tab with your notes per version. [How](docs/configuration.md#whats-new)
 - **Ask your box questions.** Connect it to Claude Code, Cursor or VS Code ([MCP](docs/mcp.md)) and ask "what are people asking about exports?"
 - **Your data stays yours.** One SQLite file. Export to JSON, CSV or Jira any time, or follow the Atom feed in Slack. [More](docs/integrations.md)
 - **Private by design.** No cookies, no emails, no raw IP addresses stored.

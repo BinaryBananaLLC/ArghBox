@@ -208,7 +208,9 @@ function ab_clean_type_text($v, int $max)
         if (!is_string($s) || preg_match('//u', $s) !== 1) {
             return '';
         }
-        return ab_truncate(trim(preg_replace('/\s+/u', ' ', ab_strip_invisible($s)) ?? ''), $max);
+        // Line breaks and tabs are control characters too: they become spaces before the others are taken out.
+        $s = ab_strip_invisible(preg_replace('/\p{Cc}+/u', ' ', $s) ?? '');
+        return ab_truncate(trim(preg_replace('/\s+/u', ' ', $s) ?? ''), $max);
     };
     if (!is_array($v)) {
         $s = $one($v);

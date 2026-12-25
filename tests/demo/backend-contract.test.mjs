@@ -59,6 +59,7 @@ async function scenario(api) {
   await step('report', 'report', { body: { pass, voter: other, id: c.entry.id, reason: 'spam' } });
   await step('merge c', 'admin.update', { admin: true, body: { id: c.entry.id, merge_into: a.entry.id } });
   await step('list', 'list', { voter: other });
+  await step('changelog', 'changelog');
   await step('mine published', 'mine', { body: { receipts: [a.receipt, c.receipt, 'unknown'] } });
   await step('queue', 'admin.queue', { admin: true });
   const pendingB = queue0.pending.find((e) => e.id === b.entry.id);
@@ -128,7 +129,7 @@ describe('the demo backend answers like the real api.php', { skip: phpMissing },
   let real;
   let demo;
   before(async () => {
-    box = await startArghBox({ config: { moderation: 'pending', tags: ['design'] } });
+    box = await startArghBox({ config: { moderation: 'pending', tags: ['design'] }, changelog: { versions: [{ version: '1.0', date: '2026-12-01', title: 'First', items: [{ type: 'new', text: 'A thing.' }] }] } });
     [real, demo] = [await scenario(realClient(box)), await scenario(demoClient(loadBackend()))];
   });
   after(async () => { await box?.stop(); });

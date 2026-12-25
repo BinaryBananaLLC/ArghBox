@@ -27,7 +27,7 @@ All parameters are optional. A value that is not valid is ignored. Encode every 
 | `platform` | `ios`, `android`, `other` (any letter case) | Stored with each new entry, so you see where it came from ("App: iOS 2.3.1" on the admin page). |
 | `version` | 1 to 20 characters from `0-9 A-Z a-z . _ + -` | Your app's version, stored with each new entry. Encode `+` as `%2B`. An unencoded `+` arrives as a space, which the page reads as `+`. |
 | `from` | A path that starts with one `/` (not `//`), at most 200 characters, no `?`, `#` or spaces | The app screen the visitor came from, for example `/settings`. It is stored as the page of the entry. Default `/`. |
-| `view` | `list`, `add` | What opens first. Default `list`. |
+| `view` | `list`, `add`, `news` | What opens first. Default `list`. `news` is the [What's new](configuration.md#whats-new) tab. |
 | `type` | `idea`, `bug`, `question` or one of [your own types](configuration.md#your-own-types) | The type that is already selected on the add form. |
 | `theme` | `auto`, `light`, `dark` | Default `auto`: follows the phone. Use `light` or `dark` to match your app. |
 | `accent` | `#rgb` or `#rrggbb` | The accent colour. Write `#` as `%23` in the URL. |

@@ -440,10 +440,19 @@ describe('6. .htaccess rules and HTTPS for sign-in', () => {
     const m = ht.match(/<FilesMatch "([^"]+)">\s*<IfModule mod_authz_core\.c>\s*Require all denied/);
     assert.ok(m, 'deny block found');
     const re = new RegExp(m[1]);
-    for (const f of ['config.php', 'config.example.php', 'config.php.bak', 'config.old', 'config.php~', 'config.local.php', 'VERSION', 'arghbox.sqlite', 'arghbox-1a2b3c4d.sqlite', 'arghbox.sqlite-journal',
+    for (const f of ['config.php', 'config.example.php', 'config.php.bak', 'config.old', 'config.php~', 'config.local.php', 'changelog.json', 'VERSION', 'arghbox.sqlite', 'arghbox-1a2b3c4d.sqlite', 'arghbox.sqlite-journal',
       'api.php.bak', 'notes.swp', 'x.swo', 'x.tmp', 'x.orig', 'x.save', 'x.dist', 'backup~', '.env', '.git', '.htpasswd', '.DS_Store']) assert.ok(re.test(f), f + ' must be denied');
     for (const f of ['api.php', 'mcp.php', 'arghbox.js', 'arghbox-app.js', 'index.php', 'admin.js', 'admin.css', 'en.json', 'logo.svg', '.htaccess', '.well-known']) assert.ok(!re.test(f), f + ' must be served');
     assert.match(ht, /OpenLiteSpeed and nginx ignore \.htaccess/);
+  });
+
+  test('the nginx rules in the install guide deny the same files', () => {
+    const md = fs.readFileSync(path.join(ARGHBOX_DIR, '..', 'docs', 'install.md'), 'utf8');
+    const rules = [...md.matchAll(/location ~(\*?) (\S+) \{ deny all; \}/g)].map((m) => new RegExp(m[2], m[1] ? 'i' : ''));
+    assert.equal(rules.length, 3);
+    const denied = (f) => rules.some((re) => re.test('/arghbox/' + f));
+    for (const f of ['config.php', 'config.example.php', 'config.php.bak', 'changelog.json', 'VERSION', 'arghbox.sqlite', 'api.php.bak', 'backup~', '.env', 'lib/db.php', 'data/arghbox.sqlite']) assert.ok(denied(f), f + ' must be denied');
+    for (const f of ['api.php', 'mcp.php', 'arghbox.js', 'arghbox-app.js', 'app.html', 'admin/index.php', 'i18n/en.json']) assert.ok(!denied(f), f + ' must be served');
   });
 
   test('admin.login refuses plain http on a public host; https markers and loopback are fine', async () => {
@@ -482,7 +491,8 @@ describe('6. .htaccess rules and HTTPS for sign-in', () => {
 
 describe('7. admin cookies can be revoked', () => {
   test('logout invalidates old cookies; rotating the owner token does too', async () => {
-    const box = await startArghBox();
+    // PHP 8.5 always has opcache, which looks at a changed config.php only every 2 seconds by default
+    const box = await startArghBox({ ini: { 'opcache.revalidate_freq': '0' } });
     try {
       const cookieOf = (r) => r.headers.getSetCookie().find((c) => c.startsWith('arghbox_admin=')).split(';')[0];
       const l1 = await box.call('admin.login', { body: { token: box.ownerToken }, ip: nextIp() });

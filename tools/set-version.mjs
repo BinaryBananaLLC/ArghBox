@@ -24,7 +24,8 @@ const VERSION_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
 const BINARY = /\.(png|jpe?g|gif|webp|ico|icns|zip|tgz|gz|woff2?|ttf|otf|eot|pdf|sqlite\d?|db|mp4|webm)$/i
 const SKIP_DIRS = new Set(['node_modules', '.git', '.dev', 'dist', 'temp', 'test-results', 'test-results-qa-visitor', 'playwright-report'])
 const SPECIAL = new Set(['package.json', 'package-lock.json', 'CHANGELOG.md'])
-const SELF = new Set(['tools/set-version.mjs', 'tests/tools/set-version.test.mjs'])
+// Not stamped: this script, its test, and a test full of example versions that must stay as they are.
+const SELF = new Set(['tools/set-version.mjs', 'tests/tools/set-version.test.mjs', 'tests/tools/next-version.test.mjs'])
 
 /** "v1.2.3" or "1.2.3" to "1.2.3"; throws on anything that is not x.y.z with an optional -suffix. */
 export function normalizeVersion(input) {

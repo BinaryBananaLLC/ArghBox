@@ -51,6 +51,7 @@ function ab_h_health(): void
             ab_turnstile_is_test_secret($cfg['turnstile_secret_key']) ? 'Turnstile is using Cloudflare test keys: every visitor passes. Use your real keys in production.' : null,
             $cfg['app_pass'] ? 'app_pass is on: anyone can get a pass without the human check, so votes are limited only by the per-IP caps.' : null,
             ...$cfg['_notify_warnings'],
+            ...ab_changelog()[1],
             !function_exists('mail') && in_array('email', array_column(array_merge($cfg['notify'], $cfg['notify_daily']), 'format'), true)
                 ? 'notify: PHP mail() is turned off on this host, so the mailto: targets cannot send. Use ntfy or another service.' : null,
         ]));
@@ -106,6 +107,7 @@ function ab_h_list(): void
         'contact' => $cfg['contact_url'],
         'app_pass' => $cfg['app_pass'],
         'types' => $cfg['types'],
+        'changelog' => ab_changelog()[0] !== [],
         'entries' => $entries,
         'tag_counts' => $tc,
         'voted' => $voted,

@@ -47,7 +47,8 @@ arghbox/                  the folder site owners upload, served at /arghbox/
   admin/admin.js          admin page logic
   admin/qr.js             QR code encoder for the ntfy code on the Notifications card (section 7c)
   admin/admin.css
-  lib/*.php               PHP code (.htaccess: deny all); lib/notify.php sends notifications (section 7c)
+  lib/*.php               PHP code (.htaccess: deny all); lib/notify.php sends notifications (section 7c),
+                          lib/changelog.php reads the What's new notes (section 7d)
   data/.htaccess          fallback data folder (deny all) + index.html (empty)
   config.example.php
   .htaccess               see section 4
@@ -129,11 +130,12 @@ Missing keys fall back to defaults (merge, do not replace).
 - Texts (all optional except `label` on a custom type): `label` (the radio button and the list badge, at most 30
   chars), `title` (the form heading, 80; defaults to `label`), `placeholder` (the title field, 120), `details` (the
   details field, 120), `submit` (the Send button, 40; unset means "Send"). Each is a string or a map of language code
-  to string (`['en' => 'Region', 'pl' => 'Region']`); the widget picks its language, then the base language, then
-  `en`, then the first one. Invisible characters are removed and spaces collapsed.
+  to string (`['en' => 'Region', 'pl' => 'Region']`); the widget picks the page's language (`data-lang`, else
+  `<html lang>`, also one that is not in `LANGS`), then the base language, then `en`, then the first one. Line breaks and
+  tabs become spaces, invisible characters are removed and spaces collapsed.
 - A built-in may set the same texts to override its translations (e.g. `['id' => 'question', 'label' => 'Ask us']`).
 - Leaving a built-in out stops new entries of that type; old entries keep their type, stay listed and can still
-  be filtered by on the admin page. Without `bug` the dialog has no Ideas/Bugs tabs and lists every entry together.
+  be filtered by on the admin page. Without `bug` the dialog has no Bugs tab and lists every entry together (a link to the bugs opens Ideas).
 - Every place that takes a type (`add`, `admin.create`, `admin.update`, `admin.apply` corrections, the MCP tools)
   accepts only configured ids: `invalid_input` "The type must be idea, bug or question." (the configured list).
   `list` sends `types` (the cleaned items), `admin.me` and `admin.queue` send `types: [{id, label}]` (one English or
@@ -159,7 +161,7 @@ the `meta` table; migrations run inside a transaction on the first request after
 ## 4. `.htaccess` (Apache and LiteSpeed)
 
 - `Options -Indexes`
-- Deny `config.php`, `config.example.php`, `*.sqlite*`, `VERSION`, and the folders `lib/` and
+- Deny `config.php`, `config.example.php`, `changelog.json` (section 7d: it may hold drafts), `*.sqlite*`, `VERSION`, and the folders `lib/` and
   `data/` (each also has its own `Require all denied` `.htaccess`, with the
   `<IfModule !mod_authz_core.c>` fallback).
 - `api.php` and `admin/index.php` send their own `Cache-Control: no-store` headers.
@@ -336,12 +338,13 @@ items the owner published from the admin page (shown with an "From the team" lab
 
 | Action | Method | Request | Response |
 |---|---|---|---|
-| `list` | GET | header `X-ArghBox-Voter` (optional) | `{ok, site:{name}, welcome, max_links (= `limits.max_links`; one link is one `http(s)://...` URL or one bare `www....` address, so `https://www.a.com` is one), version, turnstile_site_key, moderation, credit, contact (= `contact_url`, `''` when unset), app_pass (bool, config `app_pass`), entries:[Entry], tag_counts:[{tag, count}], voted:[id]}`. All `published` entries of every status (open, planned, in progress, done, declined), sorted by votes desc then newest, at most 500. Never private, pending, flagged, rejected or merged entries. `tag_counts` covers the listed entries, most used first. `voted` lists the entry ids this voter key voted on. No Turnstile needed. |
+| `list` | GET | header `X-ArghBox-Voter` (optional) | `{ok, site:{name}, welcome, max_links (= `limits.max_links`; one link is one `http(s)://...` URL or one bare `www....` address, so `https://www.a.com` is one), version, turnstile_site_key, moderation, credit, contact (= `contact_url`, `''` when unset), app_pass (bool, config `app_pass`), changelog (bool: there are What's new notes to show, section 7d), entries:[Entry], tag_counts:[{tag, count}], voted:[id]}`. All `published` entries of every status (open, planned, in progress, done, declined), sorted by votes desc then newest, at most 500. Never private, pending, flagged, rejected or merged entries. `tag_counts` covers the listed entries, most used first. `voted` lists the entry ids this voter key voted on. No Turnstile needed. |
 | `session` | POST | `{turnstile}` or `{app: true}` | `{ok, pass, expires_at}`. Verifies the Turnstile token with `turnstile_secret_key` (sends `remoteip` too). Rate-limited by `sessions_per_hour`. `{app: true}` without a `turnstile` token: a pass without the human check when config `app_pass` is true (same rate limits), else 403 `turnstile_failed` (section 6b). |
 | `add` | POST | `{pass, voter, type, title, body, context:{page, lang, browser, os, screen, app?}, hp, elapsed_ms}` | `{ok, entry: Entry + {state}, receipt}`. `state` is `pending` or `published` (config `moderation`); always `pending` when the author is blocked (section 6b). |
 | `report` | POST | `{pass, voter, id, reason}` | `{ok, id}`. A visitor reports a published visitor entry; `reason` is `spam`, `abusive`, `off_topic` or `other`. See section 6b. |
 | `vote` | POST | `{pass, voter, id, on}` | `{ok, id, votes, voted}`; `id` is the final target after merges. `on:false` removes this voter's vote (only a direct vote, never a moved one). Voting again when already voted is not an error: returns current state. |
 | `mine` | POST | `{receipts:[string]}` (at most 50) | `{ok, entries:[{receipt, id, type, title, state, status, tags, comments, merged_into, merged_into_title, reject_reason}]}`. Lets visitors see what happened to their own entries, including why one was not published (`reject_reason`), and where a merged one went. `flagged` is reported as `pending` (the owner's queue is not the visitor's business). |
+| `changelog` | GET | | `{ok, versions:[{version, date, title, items:[{type, text}]}]}`: the What's new notes (section 7d), newest first; `[]` without a usable file. |
 | `feed` | GET | | Atom 1.0 (`Content-Type: application/atom+xml; charset=utf-8`, `Cache-Control: public, max-age=600`): the 50 most recently updated published entries. Each item has the title prefixed with its status when it is not open ("[Done] Dark mode"), the body plus the latest public comment as text content, `updated` = `updated_at`, and a link to `site_url` + `#arghbox-<id>`. Feed id and title come from `site_url` and `site_name`. Lets people follow the backlog and changelog in any feed reader, or pipe it into Slack or Zapier. |
 | `health` | GET | | HTTP 200 when this install can serve requests, else 503 with `ok: false` (config missing or invalid, pdo_sqlite not loaded, or no usable data dir). `turnstile: false` does not flip `ok`. **Anonymous:** `{ok, version, php, sqlite, config, config_valid, data_dir, turnstile, ip_header, moderation, admin}` (`php` is major.minor, `ip_header` is `configured` or `not_configured`). **With a valid owner, triage or read bearer, or the admin cookie:** the same plus `config_location`, `data_dir_warning`, `turnstile_test_keys` and `warnings`, with the full `php` version and `ip_header` `present` or `missing`. Never secrets, paths or IPs. |
 
@@ -772,6 +775,24 @@ Free pings to the owner. No cron, no queue table, no new dependency. User guide:
 - **Demo.** `demo/backend.js` returns a pretend setup (ntfy plus a daily email, the ntfy topic for the owner) in
   `admin.stats` and answers `admin.notify_test` without sending anything.
 
+## 7d. What's new (`lib/changelog.php`)
+
+The site's release notes, written by the owner or a deploy script. ArghBox only reads them.
+
+- **File**: `changelog.json` in the folder of the `config.php` in use. No config key; without the file `list.changelog` is
+  false and the dialog has no tab. The installer and the packages never copy, overwrite or report it.
+- **Shape**: `{"versions": [{"version", "date", "title"?, "items": [...]}]}`. `version` is a string (max 40); a whole
+  number or a plain decimal without quotes (`2.0`, `1.10`) is read as the text it is written as, any other number is a mistake.
+  `date` is a real `YYYY-MM-DD` date. `title` (max 120) and an item's text (max 500) are a string or a `{lang: text}` map,
+  picked and cleaned like the type texts of section 3. An item is `{type, text}` or just the text; `type` is `new`, `improved` or
+  `fixed`, anything else counts as `''`. A text may name a link, `[label](https://...)`; the API sends it as written and the
+  widget shows the label. A text over its limit is cut; a link the cut would split is left out whole. A byte order mark is accepted.
+- **Drafts**: a version with no `date` (missing, `null` or `''`) is never sent to anyone and is not a mistake.
+- **Order and limits**: newest `date` first, the file's order within a day; at most 50 versions, 30 items each, 2 MB.
+- **Mistakes** never break the box. A file that is not such JSON counts as no notes; a dated version without a usable
+  `version`, `date` or item is left out; a text that was cut stays, cut.
+  Each kind adds one line to `health.warnings` (owner, triage and read tokens only).
+
 ## 8. Widget
 
 ### Script tag
@@ -802,13 +823,13 @@ Attributes (all optional):
 ```js
 window.ArghBox = {
   version: '0.5.0',
-  open(options),   // options: {type: 'idea'|'bug'|'question'|<custom id>, view: 'list'|'add'}; loads the app if needed
+  open(options),   // options: {type: 'idea'|'bug'|'question'|<custom id>, view: 'list'|'add'|'news'}; loads the app if needed
   close(),
   showTab(),       // also clears a × dismissal
   hideTab(),
 };
 ```
-- Visiting or linking to `#arghbox` (or `#arghbox-add`, `#arghbox-bug`, `#arghbox-add-<type>` for any type, or `#arghbox-<id>` for
+- Visiting or linking to `#arghbox` (or `#arghbox-add`, `#arghbox-bug`, `#arghbox-add-<type>` for any type, `#arghbox-news` for What's new, or `#arghbox-<id>` for
   one entry's detail, used by the Atom feed) opens the dialog. The widget then removes that hash
   with `history.replaceState`, so the host's hash routing is untouched.
 - Events on `window` (`CustomEvent`): `arghbox:ready`, `arghbox:open`, `arghbox:close`,
@@ -879,6 +900,14 @@ window.ArghBox = {
     - Each card shows the vote button with its count, a status badge for non-open statuses,
       tags, "+N similar" when `similar > 0`, a comment count, and "From the team" for
       `source: owner`.
+  - What's new (section 7d): a third tab, only when `list.changelog` is true. The notes come from the `changelog` action the
+    first time the tab shows and stay for the page's lifetime. Each version has its date, its number, its title (else the
+    number is the heading) and its items with a New, Improved or Fixed badge; `http(s)://` URLs become links as in other
+    owner text, and `[label](http(s)://...)` a link with that label and the address as its tooltip (only here: comments and
+    the welcome text never hide an address, and any other scheme stays plain text). The search box, sorting, tags, the welcome text and "Your posts" are hidden there. A `news` route on a site
+    without notes shows the list; while the list loads, or when it fails, its tab stays selected. The tab always opens at the top,
+    and "Back to the list" after a post made from it goes to Ideas or Bugs, where the post is. Opening the box without a `news` route starts on the entries, not on the notes. In the
+    tab list the arrow keys, Home and End move through the visible tabs.
   - Entry detail (click a card; Back returns to the list with its scroll and filters kept):
     - the full text, status and its date, tags, the vote button
     - the owner's public comments as a dated thread labelled with the site name
@@ -1021,7 +1050,7 @@ receipts live in the WebView's localStorage, which persists per app install.
 | `platform` | `ios`, `android`, `other` (any letter case) | `context.app.platform` |
 | `version` | 1 to 20 chars of `[0-9A-Za-z._+-]`; a space is read as `+`, because an unencoded `+` arrives as a space | `context.app.version` (the app's version) |
 | `from` | a path starting with one `/` (not `//`), at most 200 chars, no `?`, `#` or whitespace | `data-page`: the app screen the feedback came from, e.g. `/settings` (default `/`) |
-| `view` | `list`, `add` | what opens first (default `list`) |
+| `view` | `list`, `add`, `news` | what opens first (default `list`; `news` is What's new, section 7d) |
 | `type` | a type id (`[a-z][a-z0-9_]{1,19}`): `idea`, `bug`, `question` or a custom one | preselected type of the add form |
 | `theme` | `auto`, `light`, `dark` | `data-theme` (default `auto`) |
 | `accent` | `#rgb` or `#rrggbb` | `data-accent` |

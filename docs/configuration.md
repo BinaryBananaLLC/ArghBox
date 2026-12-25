@@ -62,7 +62,9 @@ does not, or reorder them. For example, a map site that takes requests for new r
 - `label`: the button on the form and the badge in the list. Required for your own types.
 - `title` (the form heading, default: the label), `placeholder` (the title field), `details` (the details field) and
   `submit` (the Send button, default "Send") are optional.
-- Any text can be one string, or one per language: `'label' => ['en' => 'Region', 'de' => 'Region']`.
+- Any text can be one string, or one per language: `'label' => ['en' => 'Region', 'de' => 'Region']`. Visitors get the page's
+  language (`data-lang`, else `<html lang>`), else English, else the first one, also when the dialog itself has no
+  translation for that language.
 - A built-in can keep its id and take new words: `['id' => 'question', 'label' => 'Ask us']`.
 - At most 8 types. Past three, the form wraps them onto more rows; a single type hides the picker.
 - Entries of your types show in the Ideas tab with their label as a badge. Without `bug` the dialog has no tabs.
@@ -71,6 +73,46 @@ does not, or reorder them. For example, a map site that takes requests for new r
   `ArghBox.open({ view: 'add', type: 'region' })`, or `app.html?view=add&type=region` in a mobile app.
 - The triage AI sees your types in its packet and may correct an entry to one of them. If a label alone does not
   say what a type is for, say it in `about`.
+
+### What's new
+
+Tell visitors what changed. Put a `changelog.json` next to your `config.php` (in the same folder, wherever that is) and
+the dialog gets a "What's new" tab. No setting turns it on: the file is enough, and without it there is no tab.
+
+```json
+{
+  "versions": [
+    { "version": "next", "title": "Dark mode", "items": [{ "type": "new", "text": "A dark theme." }] },
+    {
+      "version": "2.4",
+      "date": "2026-12-20",
+      "title": "Calendar view",
+      "items": [
+        { "type": "new", "text": { "en": "See your tasks on a calendar.", "pl": "Zobacz zadania w kalendarzu." } },
+        { "type": "fixed", "text": "Reminders no longer arrive twice." },
+        "Small things too, see the [help page](https://example.com/help)."
+      ]
+    }
+  ]
+}
+```
+
+- `version` (up to 40 characters, in quotes) and `date` (`YYYY-MM-DD`) are required, and at least one item. `title` (up to 120)
+  is optional.
+- **A version without a `date` is a draft: nobody sees it.** Write the notes while you work and add the date when the
+  version goes live, by hand or from your deploy script.
+- An item is `{type, text}` or just the text (up to 500 characters, the addresses of its links included; a longer one is cut,
+  and the health check says so). A line break in a text shows as a space. `type` is `new`, `improved` or `fixed` and shows as a
+  badge. Write a link as `[Calendar](https://example.com/calendar)` and visitors see just the word; a bare `https://`
+  address becomes clickable too. Links open in a new tab. Use full addresses, and write `(` and `)` inside one as `%28`
+  and `%29`. There is no HTML and no other Markdown.
+- Titles and texts can be one string, or one per language, like the texts of [your own types](#your-own-types).
+- The newest date comes first, whatever the order in the file. The tab shows up to 50 versions with up to 30 items each.
+- Link to it with `<a href="#arghbox-news">What's new</a>`, `ArghBox.open({ view: 'news' })`, or `app.html?view=news` in a
+  mobile app.
+- If a version is missing or the tab does not show, open the health check as the owner: it says what is wrong with the file.
+- `.htaccess` blocks a direct download of the file, because of the drafts. On nginx or OpenLiteSpeed add
+  [the rule from the install guide](install.md#if-your-host-is-not-apache-or-litespeed), or keep `config.php` and `changelog.json` above the web root.
 
 ### `limits`
 
@@ -137,7 +179,7 @@ All attributes are optional.
 
 The tab is only one way in. Any page can open the same dialog from its own buttons, for example an icon in your header next to your other contact icons, or a "Share an idea" button on your About or Contact page.
 
-- A link or a visit to `#arghbox` opens the dialog. `#arghbox-add` opens the add form, `#arghbox-bug` starts a bug report, `#arghbox-add-<type>` opens the form of any type (such as one of [your own types](#your-own-types)), and `#arghbox-<id>` opens one entry (the Atom feed links use this). The widget removes the hash again, so the URL stays clean. Links need no JavaScript, work in Markdown (`[Share an idea](#arghbox-add)`) and still work when they are clicked before the widget has loaded. They must open in the same tab (no `target="_blank"`).
+- A link or a visit to `#arghbox` opens the dialog. `#arghbox-add` opens the add form, `#arghbox-bug` starts a bug report, `#arghbox-add-<type>` opens the form of any type (such as one of [your own types](#your-own-types)), `#arghbox-news` opens [What's new](#whats-new), and `#arghbox-<id>` opens one entry (the Atom feed links use this). The widget removes the hash again, so the URL stays clean. Links need no JavaScript, work in Markdown (`[Share an idea](#arghbox-add)`) and still work when they are clicked before the widget has loaded. They must open in the same tab (no `target="_blank"`).
 - From JavaScript: `ArghBox.open({ type: 'bug', view: 'add' })`, `ArghBox.close()`, `ArghBox.showTab()` and `ArghBox.hideTab()`. Before the deferred script has run, `ArghBox` is not there yet, so links are the safer choice for content that shows at once.
 - Events on `window`: `arghbox:ready`, `arghbox:open`, `arghbox:close`, `arghbox:add`, `arghbox:vote`, `arghbox:dismiss` and `arghbox:tab`. They never carry visitor text.
 

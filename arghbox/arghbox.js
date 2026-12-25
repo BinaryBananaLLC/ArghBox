@@ -12,18 +12,18 @@
   if (api._on) return;
   var cur = document.currentScript;
   if (!api.open) api.open = api.close = api.showTab = api.hideTab = function () { return Promise.resolve(); };
-  if (window.__arghboxTest) api._h = { matchLang: matchLang, parseHash: parseHash };
+  if (window.__arghboxTest) api._h = { matchLang, parseHash };
 
   function matchLang(want, list) {
-    want = String(want || '').toLowerCase().replace('_', '-');
+    want = (want || '').toLowerCase().replace('_', '-');
     function find(w) { return list.find(function (l) { return l.toLowerCase() == w; }); }
     return find(want) || find(want.split('-')[0]) || 'en';
   }
   function parseHash(hash) {
-    var m = /^#arghbox(?:-(add(-[a-z]\w{1,19})?|bug|\d+))?$/i.exec(hash);
+    var m = /^#arghbox(?:-(add(-[a-z]\w{1,19})?|bug|news|\d+))?$/i.exec(hash);
     if (!m) return null;
     var k = m[1] && m[1].toLowerCase();
-    return k > 'a' ? { view: 'add', type: k == 'add' ? 'idea' : k.replace('add-', '') } : { view: 'list', id: +k || 0 };
+    return k > 'n' ? { view: k } : k > 'a' ? { view: 'add', type: k == 'add' ? 'idea' : k.replace('add-', '') } : { view: 'list', id: +k || 0 };
   }
 
   var CSS = '.ab{all:initial;font:600 14px/1.2 var(--arghbox-font,system-ui,sans-serif);--ac:var(--arghbox-accent,#e8553d);--acs:color-mix(in srgb,var(--ac) 78%,#000)}' +
@@ -48,7 +48,7 @@
       return v === undefined ? localStorage.getItem(k) : v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v);
     } catch (e) { }
   }
-  function emit(name, detail) { dispatchEvent(new CustomEvent(name, { detail: detail })); }
+  function emit(name, detail) { dispatchEvent(new CustomEvent(name, { detail })); }
   function paintTab() {
     var h = !forced && (tabOff || memDismiss || (preview && !ls('arghbox:preview')) || (narrow && narrow.matches) || +ls('arghbox:hidden') > Date.now());
     tw.hidden = h;
@@ -129,7 +129,7 @@
     function data(n, d) { return script.getAttribute('data-' + n) || d; }
     var base = src.replace(/[^\/?#]*([?#].*)?$/, '');
     var v = (/[?&]v=([^&#]*)/.exec(src) || [0, VERSION])[1];
-    var lang = matchLang(data('lang', document.documentElement.lang), LANGS);
+    var want = data('lang', document.documentElement.lang), lang = matchLang(want, LANGS);
     var pos = data('position') == 'left' ? 'left' : 'right';
     var off = Math.min(90, Math.max(10, parseFloat(data('offset', 50)) || 50));
     var label = data('label', LABELS[lang] || LABELS.en);
@@ -143,9 +143,9 @@
 
     wrap = document.createElement('div');
     cfg = {
-      api: data('api', base + 'api.php'), base: base, ver: v,
-      appUrl: base + 'arghbox-app.js?v=' + v, lang: lang, wrap: wrap, theme: data('theme', 'auto'),
-      tone: data('tone') == 'neutral' ? 'neutral' : 'funny', position: pos, z: parseInt(data('z')) || 2147483000,
+      api: data('api', base + 'api.php'), base, ver: v,
+      appUrl: base + 'arghbox-app.js?v=' + v, lang, want, wrap, theme: data('theme', 'auto'),
+      tone: data('tone') == 'neutral' ? 'neutral' : 'funny', z: parseInt(data('z')) || 2147483000,
       credit: data('credit') != 'off', page: data('page', ''), nonce: script.nonce,
       su: function (u) { return pol ? pol.createScriptURL(u) : u; }
     };
@@ -183,7 +183,7 @@
       x.setAttribute('aria-label', 'Hide feedback button');
       x.textContent = '\u00d7';
       x.onclick = function () {
-        if (days > 0) ls('arghbox:hidden', String(Date.now() + days * 864e5));
+        if (days > 0) ls('arghbox:hidden', Date.now() + days * 864e5);
         hide();
         emit('arghbox:dismiss');
       };

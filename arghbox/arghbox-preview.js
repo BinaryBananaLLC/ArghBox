@@ -60,9 +60,15 @@
       if (action === 'list') {
         return {
           ok: true, site: {}, welcome: note, max_links: 2, version: '0.5.0', turnstile_site_key: '', moderation: 'publish',
-          credit: true, contact: '', app_pass: true, entries: copy(entries), tag_counts: tagCounts(),
+          credit: true, contact: '', app_pass: true, changelog: true, entries: copy(entries), tag_counts: tagCounts(),
           voted: Object.keys(voted).filter(function (id) { return voted[id]; }).map(Number)
         };
+      }
+      if (action === 'changelog') {
+        return { ok: true, versions: [{ version: '1.0', date: ago(3).slice(0, 10), title: 'Sample notes', items: [
+          { type: 'new', text: 'Your own notes come from changelog.json next to config.php. Without that file there is no "What\'s new" tab.' },
+          { type: 'fixed', text: 'The menu closes after a tap on small phones.' }
+        ] }] };
       }
       if (action === 'session') return { ok: true, pass: 'preview', expires_in: 1800 };
       if (action === 'vote') {

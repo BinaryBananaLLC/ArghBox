@@ -21,7 +21,7 @@
 // The programmatic install() keeps its old contract: it needs an explicit publicDir, and skill:true writes only the
 // .claude copy unless agentsSkill:true is passed too (the CLI does).
 //
-// Safe to run again to upgrade: code files are replaced, but config.php, any *.sqlite file and everything in
+// Safe to run again to upgrade: code files are replaced, but config.php, changelog.json, any *.sqlite file and everything in
 // data/ except its .htaccess and index.html are never touched. A changed skill file is saved as <name>.bak first.
 // Files that a new version no longer has are listed, never deleted. Symbolic links in the destination are never
 // written through; symbolic links in the source are followed.
@@ -37,7 +37,7 @@ export function isExcluded(rel) {
   const parts = rel.split('/');
   const base = parts[parts.length - 1];
   // Only the owner's own config.php (arghbox/config.php). lib/config.php is code that must ship.
-  if (rel === 'config.php') return true;
+  if (rel === 'config.php' || rel === 'changelog.json') return true;
   if (/\.sqlite/.test(base)) return true;
   if (base === '.translate-state.json') return true;
   if (parts[0] === 'data' && base !== '.htaccess' && base !== 'index.html') return true;
@@ -45,13 +45,13 @@ export function isExcluded(rel) {
 }
 
 /**
- * Existing files in these places are kept as they are (the install's own data): the owner's config.php,
- * databases and everything in data/ except the two files that protect that folder, which are updated.
+ * Existing files in these places are kept as they are (the install's own data): the owner's config.php and
+ * changelog.json, databases and everything in data/ except the two files that protect that folder, which are updated.
  */
 export function isProtected(rel) {
   const parts = rel.split('/');
   const base = parts[parts.length - 1];
-  if (rel === 'config.php' || /\.sqlite/.test(base)) return true;
+  if (rel === 'config.php' || rel === 'changelog.json' || /\.sqlite/.test(base)) return true;
   return parts[0] === 'data' && !(parts.length === 2 && (base === '.htaccess' || base === 'index.html'));
 }
 

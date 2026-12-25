@@ -44,6 +44,7 @@ function ab_public_routes(): array
         'report' => ['POST', 'ab_h_report'],
         'mine' => ['POST', 'ab_h_mine'],
         'feed' => ['GET', 'ab_h_feed'],
+        'changelog' => ['GET', 'ab_h_changelog'],
     ];
 }
 

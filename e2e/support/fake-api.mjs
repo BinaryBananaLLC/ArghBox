@@ -5,7 +5,7 @@
  *   const api = createFakeApi({ moderation: 'pending' })   // api.handler(req, res) is a node:http handler
  *   const { url, close } = await startFakeApi(api)          // or listen on a random port (CORS enabled)
  *
- * Implements list, session, add, vote, report, mine, health. Voter keys are real: `voted` in `list` follows
+ * Implements list, session, add, vote, report, mine, changelog, health. Voter keys are real: `voted` in `list` follows
  * the X-ArghBox-Voter header. A pass is any string returned by `session`.
  *
  * Inspecting what the widget sent:
@@ -20,6 +20,7 @@
  *   api.set({ welcome: 'Hello' })      the owner's welcome text in list
  *   api.set({ contact: 'https://example.com/contact' })  list.contact (the owner's contact link)
  *   api.set({ types: [{ id: 'region', label: 'Region' }] })  list.types (config.php "types"); add accepts only these ids
+ *   api.set({ changelog: [{ version, date, title, items }] })  the What's new notes (list.changelog and the changelog action)
  *   api.set({ appPass: true })         list.app_pass: session {app: true} gives a pass without Turnstile
  *   api.reports                        [{id, reason, voter}] what `report` stored (one per voter and entry)
  *   api.set({ minFillMs: 2500 })       like the real server: faster adds get a silent fake success
@@ -165,9 +166,11 @@ export function createFakeApi(options = {}) {
         const voted = api.entries.filter((x) => api.voters.get(x.id)?.has(voter)).map((x) => x.id)
         return send(res, 200, {
           ok: true, site: { name: 'Demo Site' }, welcome: api.sw.welcome, version: '0.5.0', turnstile_site_key: api.sw.turnstileKey, moderation: api.sw.moderation,
-          credit: api.sw.credit, contact: api.sw.contact, app_pass: api.sw.appPass, types: api.sw.types || [{ id: 'idea' }, { id: 'bug' }, { id: 'question' }], entries: listed, tag_counts, voted,
+          credit: api.sw.credit, contact: api.sw.contact, app_pass: api.sw.appPass, types: api.sw.types || [{ id: 'idea' }, { id: 'bug' }, { id: 'question' }], changelog: !!api.sw.changelog, entries: listed, tag_counts, voted,
         })
       }
+      case 'changelog':
+        return send(res, 200, { ok: true, versions: api.sw.changelog || [] })
       case 'session': {
         if (body.app === true && typeof body.turnstile !== 'string') {
           if (!api.sw.appPass) return error(res, 'turnstile_failed')

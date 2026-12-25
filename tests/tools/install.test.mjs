@@ -12,6 +12,7 @@ const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'arghbox-install-'))
 
 test('isExcluded: never copies config, databases or data contents', () => {
   assert.equal(isExcluded('config.php'), true)
+  assert.equal(isExcluded('changelog.json'), true)
   assert.equal(isExcluded('data/arghbox.sqlite'), true)
   assert.equal(isExcluded('data/notes.txt'), true)
   assert.equal(isExcluded('data/.htaccess'), false)
@@ -45,6 +46,7 @@ test('installs, keeps config.php and data, and updates changed code on a second 
     assert.ok(r1.warnings.length === 1)
 
     fs.writeFileSync(path.join(dest, 'config.php'), '<?php return ["mine" => true];')
+    fs.writeFileSync(path.join(dest, 'changelog.json'), '{"versions":[]}')
     fs.writeFileSync(path.join(dest, 'data', 'arghbox.sqlite'), 'precious')
     fs.writeFileSync(path.join(dest, 'data', 'index.html'), 'custom')
     fs.writeFileSync(path.join(dest, 'data', 'notes.txt'), 'mine')
@@ -52,6 +54,7 @@ test('installs, keeps config.php and data, and updates changed code on a second 
 
     const r2 = install({ target, publicDir: 'public', skill: false })
     assert.equal(fs.readFileSync(path.join(dest, 'config.php'), 'utf8'), '<?php return ["mine" => true];')
+    assert.equal(fs.readFileSync(path.join(dest, 'changelog.json'), 'utf8'), '{"versions":[]}', 'the site\'s notes stay, and are not reported as a leftover')
     assert.equal(fs.readFileSync(path.join(dest, 'data', 'arghbox.sqlite'), 'utf8'), 'precious')
     assert.notEqual(fs.readFileSync(path.join(dest, 'data', 'index.html'), 'utf8'), 'custom', 'data/index.html is updated')
     assert.equal(fs.readFileSync(path.join(dest, 'data', 'notes.txt'), 'utf8'), 'mine')

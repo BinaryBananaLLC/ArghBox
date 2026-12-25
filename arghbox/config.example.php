@@ -124,6 +124,8 @@ return [
     // Link to one with #arghbox-add-region. See docs/configuration.md, "Your own types".
     'types' => ['idea', 'bug', 'question'],
 
+    // "What's new" notes need no setting: put a changelog.json next to this file. See docs/configuration.md, "What's new".
+
     // Rate limits and form checks. Missing keys use these defaults.
     'limits' => [
         'entries_per_hour' => 5,

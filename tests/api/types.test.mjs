@@ -123,4 +123,10 @@ describe('config: types are cleaned', () => {
     assert.equal('placeholder' in t, false);
     assert.deepEqual(t.details, { en: 'Where?', 'pt-br': 'Onde?' });
   });
+
+  test('texts: a line break or a tab keeps the words apart', async () => {
+    const [t] = await run([{ id: 'region', label: 'New\nregion', details: { en: 'Where?\tA link helps.' } }]);
+    assert.equal(t.label, 'New region');
+    assert.deepEqual(t.details, { en: 'Where? A link helps.' });
+  });
 });

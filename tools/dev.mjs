@@ -107,6 +107,10 @@ writeConfig(configPath, {
   tags: ['design', 'mobile', 'export', 'integrations'],
 });
 
+// Sample "What's new" notes, once: edit .dev/changelog.json to try your own.
+if (opts.seed && !fs.existsSync(path.join(DEV, 'changelog.json'))) {
+  fs.copyFileSync(path.join(REPO, 'tests', 'fixtures', 'changelog.json'), path.join(DEV, 'changelog.json'));
+}
 if (opts.seed) {
   const r = seed({ config: configPath, file: path.join(REPO, 'tests', 'fixtures', 'demo-seed.json'), ifEmpty: true });
   if (r.status !== 0) {

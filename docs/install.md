@@ -149,10 +149,10 @@ Then open `https://example.com/arghbox/admin/` and sign in with the **owner toke
 ArghBox's protection files (`.htaccess`) only work on Apache and LiteSpeed. **OpenLiteSpeed and nginx ignore `.htaccess`**, so there:
 
 - Keep `config.php` and the data in `arghbox-private/` above the web root (step 3); that is protection that needs no rules.
-- Add the equivalent deny rules yourself. nginx: `location ~ ^/arghbox/(lib|data)/ { deny all; }` and `location ~* /arghbox/(config.*|VERSION|.*\.sqlite.*|.*\.(bak|old|orig|save|swp|swo|tmp|dist)|.*~)$ { deny all; }`, plus `location ~ /\.(?!well-known) { deny all; }`. OpenLiteSpeed: add a rewrite or context rule with the same patterns in the WebAdmin console.
+- Add the equivalent deny rules yourself. nginx: `location ~ ^/arghbox/(lib|data)/ { deny all; }` and `location ~* /arghbox/(config.*|changelog\.json|VERSION|.*\.sqlite.*|.*\.(bak|old|orig|save|swp|swo|tmp|dist)|.*~)$ { deny all; }`, plus `location ~ /\.(?!well-known) { deny all; }`. OpenLiteSpeed: add a rewrite or context rule with the same patterns in the WebAdmin console.
 - Pass the `Authorization` header to PHP (nginx: `fastcgi_param HTTP_AUTHORIZATION $http_authorization;`).
 - ArghBox also writes a deny-all `.htaccess` into its data folder, which only helps on Apache and LiteSpeed.
-- Test it: `https://example.com/arghbox/config.php`, `.../arghbox/lib/db.php` and `.../arghbox-private/` must not show anything.
+- Test it: `https://example.com/arghbox/config.php`, `.../arghbox/changelog.json` (when you have [What's new](configuration.md#whats-new) notes there), `.../arghbox/lib/db.php` and `.../arghbox-private/` must not show anything.
 
 ### If your site's own `.htaccess` sets security headers
 
@@ -160,7 +160,7 @@ ArghBox sends its own headers: the admin page's `Content-Security-Policy`, `X-Fr
 
 `no-transform` matters behind Cloudflare: without it, Cloudflare may inject its Web Analytics script into the admin page and `app.html`, and their content security policy blocks it (a console error, nothing breaks).
 
-Also check that the protected files really are blocked. `https://example.com/arghbox/config.php`, `https://example.com/arghbox/config.example.php` and `https://example.com/arghbox/data/arghbox.sqlite` (if the database is in `data/`) must answer 403 or 404, and never download anything. `https://example.com/arghbox/lib/db.php` should answer 403, 404 or an empty page.
+Also check that the protected files really are blocked. `https://example.com/arghbox/config.php`, `https://example.com/arghbox/config.example.php`, `https://example.com/arghbox/changelog.json` (if your What's new notes are there) and `https://example.com/arghbox/data/arghbox.sqlite` (if the database is in `data/`) must answer 403 or 404, and never download anything. `https://example.com/arghbox/lib/db.php` should answer 403, 404 or an empty page.
 
 Building a mobile app? It can show the board in a WebView with `arghbox/app.html`, no sign-in needed: see [mobile.md](mobile.md).
 

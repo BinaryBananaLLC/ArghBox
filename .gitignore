@@ -6,6 +6,8 @@ dist/
 config.php
 # ...except the config loader, which is source code, not a config file.
 !arghbox/lib/config.php
+# A local install's own "What's new" notes
+arghbox/changelog.json
 .secrets/
 .arghbox/
 .dev/

@@ -212,6 +212,8 @@ test('loader helpers: language matching and hash routes', () => {
   assert.deepEqual(plain(L.parseHash('#arghbox-42')), { view: 'list', id: 42 })
   assert.deepEqual(plain(L.parseHash('#arghbox-add-region')), { view: 'add', type: 'region' }) // a custom type (SPEC 3)
   assert.deepEqual(plain(L.parseHash('#ArghBox-Add-Flag_change')), { view: 'add', type: 'flag_change' })
+  assert.deepEqual(plain(L.parseHash('#arghbox-news')), { view: 'news' })
+  assert.equal(L.parseHash('#arghbox-news-1'), null)
   assert.equal(L.parseHash('#arghbox-add-'), null)
   assert.equal(L.parseHash('#arghbox-add-x'), null)
   assert.equal(L.parseHash('#arghbox-add-9lives'), null)
@@ -220,6 +222,21 @@ test('loader helpers: language matching and hash routes', () => {
   assert.equal(L.parseHash('#arghbox-other'), null)
   assert.equal(L.parseHash('#section-1'), null)
   assert.equal(L.parseHash(''), null)
+})
+
+test('noteLinks: [label](https://...) and bare addresses are links, everything else stays text', () => {
+  const N = (s) => plain(H.noteLinks(s))
+  const u = 'https://example.com/a?b=1#c'
+  assert.deepEqual(N(`Try [Contour map](${u}), or ${u}.`), [{ text: 'Try ' }, { url: u, label: 'Contour map' }, { text: ', or ' }, { url: u, label: u }, { text: '.' }])
+  assert.deepEqual(N(`[One](${u})[Two](HTTP://example.com)`), [{ url: u, label: 'One' }, { url: 'HTTP://example.com', label: 'Two' }])
+  for (const s of ['[x](javascript:alert(1))', '[x](data:text/html,y)', '[x](/tools/a.html)', '[x](//example.com)', '[](https://)', 'a [b] (c) d', '[x] (nothing)']) {
+    assert.deepEqual(N(s).filter((p) => p.url), [], s)
+    assert.equal(N(s).map((p) => p.text).join(''), s)
+  }
+  assert.deepEqual(N(''), [])
+  assert.deepEqual(N(null), [])
+  // owner text elsewhere (comments, the welcome text) never hides an address behind a label
+  assert.deepEqual(plain(H.linkify(`[Contour map](${u})`))[0], { text: '[Contour map](' })
 })
 
 // Verified against the server's own rule in lib/entries.php ab_check_links (PHP preg_match_all, same pattern).

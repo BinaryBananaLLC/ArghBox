@@ -1,0 +1,47 @@
+{
+  "versions": [
+    {
+      "version": "3.3",
+      "title": "A draft: no date yet, so nobody sees it",
+      "items": [
+        "Coming soon."
+      ]
+    },
+    {
+      "version": "3.2",
+      "date": "2026-12-20",
+      "title": {
+        "en": "Calendar view",
+        "pl": "Widok kalendarza"
+      },
+      "items": [
+        {
+          "type": "new",
+          "text": {
+            "en": "See your tasks on a calendar.",
+            "pl": "Zobacz zadania w kalendarzu."
+          }
+        },
+        {
+          "type": "improved",
+          "text": "Search finds words inside checklists too."
+        },
+        {
+          "type": "fixed",
+          "text": "Reminders no longer arrive twice after a time zone change."
+        }
+      ]
+    },
+    {
+      "version": "3.1",
+      "date": "2026-11-29",
+      "items": [
+        {
+          "type": "new",
+          "text": "[Share a list](https://example.com/help/sharing) with one link."
+        },
+        "Long task names wrap on small phones."
+      ]
+    }
+  ]
+}

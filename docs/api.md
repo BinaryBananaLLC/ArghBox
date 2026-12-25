@@ -36,7 +36,7 @@ Calls from your own origin need nothing. To call the API from another origin in 
 
 Header `X-ArghBox-Voter: <voter key>` is optional. No Turnstile needed.
 
-Answer: `{ok, site: {name}, welcome, max_links, version, turnstile_site_key, moderation, credit, contact, app_pass, types, entries, tag_counts: [{tag, count}], voted: [id]}`. `types` is the cleaned `types` list from the config, in order: `[{id: "idea"}, {id: "bug"}, {id: "question"}]` by default; your own types also carry `label` and `title` and may carry `placeholder`, `details` and `submit`, each a string or a `{lang: text}` map (see [configuration.md](configuration.md#your-own-types)). `contact` is `contact_url` from the config (`""` when unset). `app_pass` is true when the app pass is on. `entries` holds every published entry of every status, most votes first then newest, up to 500. It never contains pending, flagged, rejected, merged or private entries. `max_links` is `limits.max_links`, so the widget can validate with the same number (a link is one `http(s)://...` address or one bare `www....` address). `voted` lists the ids this voter key voted on.
+Answer: `{ok, site: {name}, welcome, max_links, version, turnstile_site_key, moderation, credit, contact, app_pass, types, changelog, entries, tag_counts: [{tag, count}], voted: [id]}`. `types` is the cleaned `types` list from the config, in order: `[{id: "idea"}, {id: "bug"}, {id: "question"}]` by default; your own types also carry `label` and `title` and may carry `placeholder`, `details` and `submit`, each a string or a `{lang: text}` map (see [configuration.md](configuration.md#your-own-types)). `contact` is `contact_url` from the config (`""` when unset). `app_pass` is true when the app pass is on. `changelog` is true when there are What's new notes to show. `entries` holds every published entry of every status, most votes first then newest, up to 500. It never contains pending, flagged, rejected, merged or private entries. `max_links` is `limits.max_links`, so the widget can validate with the same number (a link is one `http(s)://...` address or one bare `www....` address). `voted` lists the ids this voter key voted on.
 
 ### `POST session`
 
@@ -75,6 +75,10 @@ Body `{"pass": "...", "voter": "<voter key>", "id": 12, "reason": "spam"}`. `rea
 ### `POST mine`
 
 Body `{"receipts": ["<receipt>", ...]}` (up to 50). Answer: `{ok, entries: [{receipt, id, type, title, state, status, tags, comments, merged_into, merged_into_title, reject_reason}]}`. A flagged entry, or one hidden after reports, is reported as `pending` ("waiting for review"). `reject_reason` is one of `spam`, `abuse`, `off_topic`, `test`, `unclear`, `other`.
+
+### `GET changelog`
+
+The site's What's new notes from `changelog.json`, newest first, without drafts: `{ok, versions: [{version, date, title, items: [{type, text}]}]}`. `date` is `YYYY-MM-DD`, `title` may be `null`, `type` is `new`, `improved`, `fixed` or `""`. `title` and `text` are a string or a `{lang: text}` map; a `text` may hold links as `[label](https://...)`. An empty list when the site has no notes. See [configuration.md](configuration.md#whats-new).
 
 ### `GET feed`
 

@@ -8,9 +8,10 @@ Options -Indexes
   RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 </IfModule>
 
-# Never serve configuration (config.php and anything named config.*), the version file, database files,
+# Never serve configuration (config.php and anything named config.*), changelog.json (api.php shows it without its
+# drafts), the version file, database files,
 # backup and editor leftovers (config.php.bak, notes.swp, ...) or dotfiles other than .htaccess.
-<FilesMatch "(^config.*|^VERSION$|\.sqlite|\.(bak|old|orig|save|swp|swo|tmp|dist)$|~$|^\.(?!htaccess$|well-known))">
+<FilesMatch "(^config.*|^changelog\.json$|^VERSION$|\.sqlite|\.(bak|old|orig|save|swp|swo|tmp|dist)$|~$|^\.(?!htaccess$|well-known))">
   <IfModule mod_authz_core.c>
     Require all denied
   </IfModule>
