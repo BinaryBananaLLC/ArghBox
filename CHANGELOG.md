@@ -4,6 +4,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-25
+
 ### Added
 
 - **What's new.** Tell visitors what changed: put a `changelog.json` next to `config.php` and the dialog gets a "What's new" tab with your notes per version, marked New, Improved or Fixed. Texts can be in several languages and may hold links, written as `[Calendar](https://example.com/calendar)`. A version without a `date` is a draft that only you see, so a deploy script can date it when it goes live. Without the file nothing changes. Link to the tab with `#arghbox-news`, `ArghBox.open({ view: 'news' })` or `app.html?view=news`. The API has a new `changelog` action, `list` says whether there are notes, the health check tells the owner when the file is broken, and the installer never touches it. See `docs/configuration.md`, "What's new". On nginx or OpenLiteSpeed with `config.php` inside `arghbox/`, add `changelog\.json` to your deny rule first (`docs/install.md`), so nobody can download your drafts.
