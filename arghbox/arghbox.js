@@ -1,7 +1,7 @@
-/*! ArghBox 0.6.0 | MIT | arghbox.com */
+/*! ArghBox 0.7.0 | MIT | arghbox.com */
 (function (window, document) {
   'use strict';
-  var VERSION = '0.6.0';
+  var VERSION = '0.7.0';
   /* arghbox:labels:start */
   var LABELS = {"en":"Feedback","ar":"\u0645\u0644\u0627\u062d\u0638\u0627\u062a","az":"R\u0259y","bg":"\u041e\u0431\u0440\u0430\u0442\u043d\u0430 \u0432\u0440\u044a\u0437\u043a\u0430","bn":"\u09ae\u09a4\u09be\u09ae\u09a4","cs":"Zp\u011btn\u00e1 vazba","da":"Feedback","de":"Feedback","el":"\u0397 \u03b3\u03bd\u03ce\u03bc\u03b7 \u03c3\u03b1\u03c2","es":"Sugerencias","et":"Tagasiside","fa":"\u0628\u0627\u0632\u062e\u0648\u0631\u062f","fi":"Palaute","fil":"Feedback","fr":"Avis","he":"\u05de\u05e9\u05d5\u05d1","hi":"\u092b\u093c\u0940\u0921\u092c\u0948\u0915","hr":"Mi\u0161ljenje","hu":"Visszajelz\u00e9s","id":"Masukan","it":"Feedback","ja":"\u30d5\u30a3\u30fc\u30c9\u30d0\u30c3\u30af","ko":"\ud53c\ub4dc\ubc31","lt":"Atsiliepimai","lv":"Atsauksmes","ms":"Maklum balas","nl":"Feedback","no":"Tilbakemelding","pl":"Opinie","pt":"Sugest\u00f5es","pt-BR":"Feedback","ro":"Feedback","ru":"\u041e\u0431\u0440\u0430\u0442\u043d\u0430\u044f \u0441\u0432\u044f\u0437\u044c","sk":"Sp\u00e4tn\u00e1 v\u00e4zba","sl":"Mnenja","sr":"\u0423\u0442\u0438\u0441\u0446\u0438","sr-Latn":"Utisci","sv":"Feedback","th":"\u0e02\u0e49\u0e2d\u0e40\u0e2a\u0e19\u0e2d\u0e41\u0e19\u0e30","tr":"Geri bildirim","uk":"\u0412\u0456\u0434\u0433\u0443\u043a\u0438","vi":"G\u00f3p \u00fd","zh":"\u610f\u89c1\u53cd\u9988","zh-TW":"\u610f\u898b\u56de\u994b"};
   /* arghbox:labels:end */
