@@ -966,19 +966,36 @@
     return 'ntfy://' + m[2] + '/' + s.topic + '?display=' + encodeURIComponent(name) + (m[1] === 'http' ? '&secure=false' : '');
   }
 
-  /** Under an ntfy target, for the owner only: a QR code for the phone, and the topic (and server) to type in by hand. */
-  function ntfySubscribe(s) {
-    var other = s.server !== 'https://ntfy.sh';
+  /**
+   * An ntfy topic with a Copy button and, to bring it to a phone, a QR code button that shows or hides the code
+   * (`open`: shown from the start). A topic that cannot have a code gets only Copy.
+   */
+  function ntfyTopicBox(s, open, id) {
+    var box = copyBox('the ntfy topic', s.topic, id);
     var phone = ntfyPhoneUrl(s);
     var qr = phone ? qrSvg(phone, 'QR code: opens the ntfy setup on your phone') : null;
+    if (!qr) return box;
+    var panel = h('div', { class: 'notify-qr', hidden: !open }, qr,
+      h('div', null,
+        h('p', null, 'Scan this code with the phone’s camera. On Android, the page it opens has an Open in the ntfy app button that subscribes for you. On an iPhone, it gives you the topic to paste into the ntfy app.'),
+        h('p', { class: 'muted small' }, 'Reading this on the phone? ', h('a', { href: phone, target: '_blank', rel: 'noopener', text: 'Open that page here' }), '.')));
+    var btn = button('QR code', function () {
+      panel.hidden = !panel.hidden;
+      btn.setAttribute('aria-expanded', String(!panel.hidden));
+    }, 'small', { 'aria-expanded': String(!!open) });
+    var row = box.querySelector('.row');
+    row.insertBefore(btn, row.querySelector('.copy-status'));
+    box.appendChild(panel);
+    return box;
+  }
+
+  /** Under an ntfy target, for the owner only: the topic (and server) to type in by hand, with its QR code for the phone. */
+  function ntfySubscribe(s) {
+    var other = s.server !== 'https://ntfy.sh';
     return h('div', { class: 'notify-sub' },
-      qr ? h('div', { class: 'notify-qr' }, qr,
-        h('div', null,
-          h('p', null, h('strong', { text: 'Get these pings on your phone.' }), ' Scan this code with the phone’s camera. On Android, the page it opens has an Open in the ntfy app button that subscribes for you. On an iPhone, it gives you the topic to paste into the ntfy app.'),
-          h('p', { class: 'muted small' }, 'Reading this on the phone? ', h('a', { href: phone, target: '_blank', rel: 'noopener', text: 'Open that page here' }), '.'))) : null,
-      h('p', { class: 'small' }, qr ? 'Or by hand: install ' : 'To get these on your phone, install ', ntfyApps(), ', tap + and enter this topic',
-        other ? [', with Use another server set to ', h('code', { text: s.server })] : null, ':'),
-      copyBox('the ntfy topic', s.topic),
+      h('p', null, h('strong', { text: 'Get these pings on your phone.' }), ntfyPhoneUrl(s) ? ' Scan the QR code, or install ' : ' Install ',
+        ntfyApps(), ', tap + and enter this topic', other ? [', with Use another server set to ', h('code', { text: s.server })] : null, ':'),
+      ntfyTopicBox(s, true),
       h('p', { class: 'muted small' }, 'Or ', ext(s.server + '/' + encodeURIComponent(s.topic), 'open it in a browser'),
         '. Anyone who knows the topic can read these pings, so keep it, and this code, to yourself.'));
   }
@@ -1038,8 +1055,8 @@
           ? h('p', null, 'Set up already. The topic to enter in the ntfy app is shown above, under its target.')
           : steps([
             ['Install ', ntfyApps(), ' or open ', ext('https://ntfy.sh/app', 'ntfy.sh/app'), ' in a browser.'],
-            ['Tap + (Subscribe to topic), keep the server ntfy.sh and enter this topic. It was made up for you just now; anyone who knows it can read your pings, so keep it to yourself.',
-              copyBox('the ntfy topic', topic, 'ntfy-topic')],
+            ['Tap + (Subscribe to topic), keep the server ntfy.sh and enter this topic. It was made up for you just now; anyone who knows it can read your pings, so keep it to yourself. To bring it to your phone, click QR code and scan it.',
+              ntfyTopicBox({ server: 'https://ntfy.sh', topic: topic }, false, 'ntfy-topic')],
             ['Put this line in config.php:', copyBox('the ntfy line', "'notify' => ['https://ntfy.sh/" + topic + "'],", 'ntfy-line')]
           ])),
         service('discord', 'Discord',

@@ -9,8 +9,8 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 // The loader runs on every page of the host site, so its budget stays tight. The app is only
 // downloaded when a visitor shows intent (hover, focus or click on the tab), so it has more room.
 const budgets = [
-  ['arghbox/arghbox.js', 4 * 1024],
-  ['arghbox/arghbox-app.js', 23 * 1024],
+  ['arghbox/arghbox.js', 5 * 1024],
+  ['arghbox/arghbox-app.js', 24 * 1024],
   // The mobile app page script: tiny too, it runs before anything shows in the app's WebView.
   ['arghbox/app-page.js', 2 * 1024],
 ]

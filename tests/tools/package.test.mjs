@@ -76,7 +76,7 @@ test('the packed file list has the server folder, the skill and the CLI, and not
     // Every file the installer copies from arghbox/ is in the package, so an npm install equals a checkout.
     const walk = (d, b = '') => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name), `${b}${e.name}/`) : [`${b}${e.name}`])
     for (const f of walk(path.join(REPO, 'arghbox'))) {
-      if (f === 'config.php' || /\.sqlite/.test(f) || (f.startsWith('data/') && !['data/.htaccess', 'data/index.html'].includes(f))) continue
+      if (f === 'config.php' || f === 'i18n/.translate-state.json' || /\.sqlite/.test(f) || (f.startsWith('data/') && !['data/.htaccess', 'data/index.html'].includes(f))) continue
       assert.ok(files.includes(`arghbox/${f}`), `arghbox/${f} is missing from the package`)
     }
   } finally { fs.rmSync(dir, { recursive: true, force: true }) }

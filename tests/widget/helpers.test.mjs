@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
-import { app, loader, en, arghboxDir } from './load.mjs'
+import { app, loader, loadScript, en, arghboxDir } from './load.mjs'
 
 const H = app().helpers
 const ids = (l) => Array.from(l, (e) => e.id)
@@ -205,6 +205,13 @@ test('loader helpers: language matching and hash routes', () => {
   assert.equal(L.matchLang('de', ['en', 'pl']), 'en')
   assert.equal(L.matchLang('', ['en', 'pl']), 'en')
   assert.equal(L.matchLang('PL_pl', ['en', 'pl']), 'pl')
+  const all = ['en', 'fil', 'he', 'id', 'no', 'pt', 'pt-BR', 'sr', 'sr-Latn', 'zh', 'zh-TW']
+  for (const [want, lang] of [
+    ['nb', 'no'], ['nn-NO', 'no'], ['iw-IL', 'he'], ['in', 'id'], ['tl-PH', 'fil'], ['fil', 'fil'],
+    ['zh-Hant', 'zh-TW'], ['zh-HK', 'zh-TW'], ['zh-MO', 'zh-TW'], ['zh-Hant-HK', 'zh-TW'], ['zh_TW', 'zh-TW'],
+    ['zh', 'zh'], ['zh-CN', 'zh'], ['zh-Hans', 'zh'], ['zh-SG', 'zh'], ['zh-Hans-HK', 'zh'],
+    ['sr-Latn-RS', 'sr-Latn'], ['sr_Latn_RS', 'sr-Latn'], ['sr-RS', 'sr'], ['pt-PT', 'pt'], ['pt-BR', 'pt-BR'], ['xx-YY', 'en'],
+  ]) assert.equal(L.matchLang(want, all), lang, want)
   assert.deepEqual(plain(L.parseHash('#arghbox')), { view: 'list', id: 0 })
   assert.deepEqual(plain(L.parseHash('#arghbox-add')), { view: 'add', type: 'idea' })
   assert.deepEqual(plain(L.parseHash('#arghbox-bug')), { view: 'add', type: 'bug' })
@@ -222,6 +229,66 @@ test('loader helpers: language matching and hash routes', () => {
   assert.equal(L.parseHash('#arghbox-other'), null)
   assert.equal(L.parseHash('#section-1'), null)
   assert.equal(L.parseHash(''), null)
+})
+
+test('right to left: only the dialog languages written that way, and their numbers keep their sign in front', () => {
+  for (const l of ['ar', 'he', 'fa', 'ur', 'ar-EG']) assert.equal(H.dirOf(l), 'rtl', l)
+  for (const l of ['en', 'fil', 'hi', 'et', 'zh-TW', 'sr-Latn']) assert.equal(H.dirOf(l), 'ltr', l)
+  assert.equal(H.isolate('+3 and #12, (4)'), '\u2066+3\u2069 and \u2066#12\u2069, (4)')
+})
+
+test('fmtDate writes the digits 0 to 9 in every language', () => {
+  for (const l of ['ar', 'ar-EG', 'fa', 'bn', 'hi', 'th']) {
+    const s = H.fmtDate('2026-11-20T09:00:00Z', l)
+    assert.match(s, /[0-9]{4}/, l) // a year, in the calendar of the language
+    assert.doesNotMatch(s, /(?![0-9])\p{Nd}/u, l)
+  }
+})
+
+// Just enough of a DOM for the loader to start: it builds its tab and watches <html lang>.
+function startLoader(attrs, edit) {
+  const el = () => ({
+    children: [], attrs: {}, style: { setProperty() {}, removeProperty() {} },
+    get lastChild() { return this.children[this.children.length - 1] },
+    appendChild(c) { this.children.push(c); return c },
+    setAttribute(k, v) { this.attrs[k] = v },
+    addEventListener() {}, remove() {}, querySelector: () => null,
+    attachShadow() { return (this.shadow = el()) },
+  })
+  const body = el()
+  const html = { lang: 'en' }
+  let changed, options
+  const script = { src: 'https://x.test/arghbox/arghbox.js', getAttribute: (n) => attrs[n] ?? null }
+  const document = { currentScript: script, body, documentElement: html, createElement: el, createElementNS: el, getElementById: () => null, addEventListener() {} }
+  const globals = {
+    CSSStyleSheet: class { replaceSync() {} },
+    MutationObserver: class {
+      constructor(fn) { changed = fn }
+      observe(target, o) { if (target === html) options = o }
+      disconnect() {}
+    },
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    location: { hash: '' },
+    addEventListener() {}, dispatchEvent() {}, CustomEvent: class {},
+  }
+  loadScript('arghbox.js', {}, { document, globals, edit })
+  const host = body.children[0]
+  const label = () => host.shadow.children[0].children[0].children[0].lastChild.textContent
+  return { label, options: () => options, set: (lang) => { html.lang = lang; changed() } }
+}
+
+test('loader: the tab follows a change of <html lang>; data-lang and data-label stay', () => {
+  // two labels, as the translated loader has them
+  const two = (s) => s.replace(/var LABELS = .*;/, 'var LABELS = {"en":"Feedback","pl":"Opinie"};').replace(/var LANGS = .*;/, 'var LANGS = ["en","pl"];')
+  for (const [attrs, first, second] of [[{}, 'Feedback', 'Opinie'], [{ 'data-lang': 'en' }, 'Feedback', 'Feedback'], [{ 'data-label': 'Say it' }, 'Say it', 'Say it']]) {
+    const page = startLoader(attrs, two)
+    assert.equal(page.label(), first)
+    assert.deepEqual(plain(page.options().attributeFilter), ['lang'])
+    page.set('pl-PL')
+    assert.equal(page.label(), second)
+    page.set('en')
+    assert.equal(page.label(), first)
+  }
 })
 
 test('noteLinks: [label](https://...) and bare addresses are links, everything else stays text', () => {

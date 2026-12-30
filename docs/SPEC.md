@@ -36,8 +36,8 @@ fix one of them in the same change. Version 0.6.0.
 
 ```
 arghbox/                  the folder site owners upload, served at /arghbox/
-  arghbox.js              loader: tab + JS API, < 4 KB gzipped
-  arghbox-app.js          dialog, loaded on first intent, < 23 KB gzipped
+  arghbox.js              loader: tab + JS API, < 5 KB gzipped
+  arghbox-app.js          dialog, loaded on first intent, < 24 KB gzipped
   arghbox-preview.js      the local preview's in-memory box, loaded only on a local dev host (section 8)
   app.html                the mobile app page: the dialog full screen, for an app's WebView (section 8b)
   app-page.js             that page's script: URL parameters, loader tag, bridges to the app, < 2 KB gzipped
@@ -131,7 +131,8 @@ Missing keys fall back to defaults (merge, do not replace).
   chars), `title` (the form heading, 80; defaults to `label`), `placeholder` (the title field, 120), `details` (the
   details field, 120), `submit` (the Send button, 40; unset means "Send"). Each is a string or a map of language code
   to string (`['en' => 'Region', 'pl' => 'Region']`); the widget picks the page's language (`data-lang`, else
-  `<html lang>`, also one that is not in `LANGS`), then the base language, then `en`, then the first one. Line breaks and
+  `<html lang>`, also one that is not in `LANGS`), then the language the loader matched to it (`zh-HK` gives `zh-TW`),
+  then the base language, then `en`, then the first one. Line breaks and
   tabs become spaces, invisible characters are removed and spaces collapsed.
 - A built-in may set the same texts to override its translations (e.g. `['id' => 'question', 'label' => 'Ask us']`).
 - Leaving a built-in out stops new entries of that type; old entries keep their type, stay listed and can still
@@ -758,8 +759,10 @@ Free pings to the owner. No cron, no queue table, no new dependency. User guide:
 - **Admin page.** The dashboard's Notifications card lists the targets with "Each new entry" or "Daily at
   08:00 UTC", the last sending (failed targets with their reason), and **Send a test**, hidden for the read-only
   actor. Under an ntfy target with `subscribe`, it says how to get the pings on a phone (shown once when both lists
-  hold the same topic): a QR code, then by hand the app links, the topic with a Copy button, the server when it is
-  not `https://ntfy.sh`, and a link that opens the topic in a browser.
+  hold the same topic): the app links, the server when it is not `https://ntfy.sh`, the topic with a Copy and a
+  **QR code** button, and a link that opens the topic in a browser. The QR code button (`aria-expanded`) shows or hides
+  the code under the topic. It is next to every ntfy topic of the dashboard: here the code is open from the start, in
+  the setup steps below it is closed.
 - **Phone page.** The QR code (`admin/qr.js`: byte mode, level M, versions 1 to 10, drawn as SVG) holds this admin
   page's URL with `#ntfy=<topic>`, plus `&server=<url>` when the server is not ntfy.sh. Any phone camera opens an
   https link, and the fragment never reaches the server or its logs. Opened with that fragment, the admin page
@@ -771,7 +774,8 @@ Free pings to the owner. No cron, no queue table, no new dependency. User guide:
   target is set) gives the setup steps on the page itself: how to get the URL from ntfy, Discord, Slack, Telegram,
   Google Chat, email and JSON receivers, where it goes in `config.php`, and the `notify_daily` lines with the
   browser's time zone. For ntfy it makes up a random topic in the browser with its `notify` line ready to copy,
-  or, when a topic is shown above, points to it. A last line links to `docs/notifications.md` for the rest.
+  or, when a topic is shown above, points to it. The made-up topic has the QR code button too, so it gets to the phone
+  before `config.php` is changed. A last line links to `docs/notifications.md` for the rest.
 - **Demo.** `demo/backend.js` returns a pretend setup (ntfy plus a daily email, the ntfy topic for the owner) in
   `admin.stats` and answers `admin.notify_test` without sending anything.
 
@@ -842,7 +846,7 @@ window.ArghBox = {
 - A queue for calls before load: `window.ArghBox = window.ArghBox || {q: []}` stub pattern is
   not required; `ArghBox.open` exists as soon as the deferred loader ran.
 
-### Loader (`arghbox.js`, < 4 KB gzipped)
+### Loader (`arghbox.js`, < 5 KB gzipped)
 - Runs after parse (defer). Never throws into the host page (wrap everything in try/catch). Does
   no network request at load.
 - Finds its own URL with `document.currentScript` (fallback: the last `script[src*="arghbox.js"]`).
@@ -861,10 +865,23 @@ window.ArghBox = {
   `/* arghbox:labels:start */` and `/* arghbox:labels:end */` as `var LABELS = {"en":"Feedback"};`
   (`tools/translate.mjs` rewrites this block), and the list of available languages between
   `/* arghbox:langs:start */` and `/* arghbox:langs:end */` as `var LANGS = ["en"];`.
+- **Language matching**: `data-lang`, else `<html lang>`, lowercased with `_` as `-`. `nb` and `nn` are read as `no`,
+  `iw` as `he`, `in` as `id`, `tl` as `fil`, and `zh-Hant*`, `zh-HK*`, `zh-MO*` as `zh-TW`. Then against `LANGS`: exact,
+  the first two parts (`sr-Latn-RS` gives `sr-Latn`), the first part (`pt-PT` gives `pt`), else `en`.
+- **Language changes**: without `data-lang`, a change of `<html lang>` (watched with the MutationObserver) updates the
+  tab label (not an own `data-label`) and the `lang` the app gets. An open dialog keeps its language until it is opened
+  again.
 
-### App (`arghbox-app.js`, < 23 KB gzipped)
-- Fetches `i18n/<lang>.json` (lang matched against `LANGS`: exact, then the part before `-`,
-  else `en`) and `api.php?action=list` in parallel when it mounts.
+### App (`arghbox-app.js`, < 24 KB gzipped)
+- Fetches `i18n/<lang>.json` (the language the loader matched) and `api.php?action=list` in parallel when it mounts,
+  and the strings of a new language at the first opening after the page changed it.
+- **Direction**: the dialog's overlay, inside the shadow root, gets `dir="rtl"` for `ar`, `he`, `fa` and `ur` and
+  `dir="ltr"` for every other language (the language of its strings, not of the page). Padding, margins and borders
+  that belong to the text are logical properties; the panel's side, its animations and safe areas stay physical. The
+  back and next chevrons are mirrored, and ArrowLeft and ArrowRight in the tab row follow what is on screen. Visitor
+  and owner text has its own direction (`dir="auto"` or `<bdi>`), and `+N` and `#id` are isolated in right-to-left
+  strings. Dates use the digits 0 to 9 in every language. The overlay also gets the
+  `lang` of its strings. A vote button is as wide as the longer of its two words, so a vote moves nothing.
 - **Dialog**: `role="dialog"`, `aria-modal="true"`, labelled by its title, focus trapped, Esc and
   a click on the backdrop close it, focus returns to the element that opened it. A backdrop click
   is a primary-button press and release both on the backdrop: a text selection dragged out of a
@@ -1226,7 +1243,7 @@ Files: `skill/arghbox-triage/` — `SKILL.md`, `PROMPT.md`, `RULES.md`, `triage.
 
 `arghbox` on npmjs.com holds the `arghbox/` folder (without `config.php`, databases, `data/` contents, logs and `.bak` files), the triage skill, `bin/`, `index.mjs`/`index.d.ts`, `tools/install.mjs` and `tools/new-secrets.mjs`. It has no runtime dependencies. `package.json`, `arghbox/VERSION`, `lib/version.php` and the CHANGELOG heading always carry the same version (`tests/tools/package.test.mjs`). `.github/workflows/release.yml` publishes a version only when the owner runs it (Actions, Release, Run workflow, or a pushed `vX.Y.Z` tag). Run by hand, it offers a choice of minor, patch or major: `tools/next-version.mjs` takes the last release (the highest stable `vX.Y.Z` tag or package.json) and raises that part; an optional exact tag box overrides it (pre-releases). The tag is the only version input: every job writes its version into the files with `tools/set-version.mjs` (package.json and the lockfile, `arghbox/VERSION`, `lib/version.php`, the widget headers and constants, docs and tests; CHANGELOG `## [Unreleased]` becomes the dated section used as the release notes), and after npm published, a last job commits the same change back to the branch (not for pre-releases). It refuses a tag older than package.json, a version already on npm and an already published release, builds the zips and the npm tarball with build provenance attestations, creates the GitHub Release (draft first, then published), and publishes to npm with `--provenance` (`--tag next` for pre-release versions). It runs no tests. `publishConfig` has no `provenance`, so a local `npm publish` works too.
 | `tools/translate.mjs <lang...> [--paid] [--all]` | **Owner only, paid** (Azure OpenAI). Translates missing or changed keys of `arghbox/i18n/en.json` into `i18n/<lang>.json`, updates the LABELS and LANGS blocks in `arghbox.js`. Reads `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY`, `AZURE_OPENAI_DEPLOYMENT` from the environment or the git-ignored `.secrets/azure-openai.json`. Without `--paid` it only prints what it would send and costs nothing. Agents never run it with `--paid`. |
-| `tools/check-size.mjs` | Fails when `arghbox.js` > 4 KB, `arghbox-app.js` > 23 KB or `app-page.js` > 2 KB gzipped. |
+| `tools/check-size.mjs` | Fails when `arghbox.js` > 5 KB, `arghbox-app.js` > 24 KB or `app-page.js` > 2 KB gzipped. |
 | `tools/render-art.mjs` | Renders the PNG art (favicons into `art/brand/`, social card, README banner) from `art/` sources with Playwright. |
 | `tools/build-pages.mjs [--out <dir>] [--serve [--port 8790]]` | Builds the GitHub Pages demo into `dist/pages/`: `demo/` plus the browser files of `arghbox/` (no PHP), the admin shell taken from `admin/index.php` as `arghbox/admin/index.html`, and `demo/backend.js` added before the widget, admin and app page scripts (it answers `api.php` in the browser; admin password `demo`). `--serve` serves it under `/ArghBox/` like GitHub Pages (`npm run demo`). `.github/workflows/demo.yml` publishes it after each successful Release run, or when run by hand. |
 | `tools/capture.mjs` | Takes the README screenshots of the real widget and admin page, and of the GitHub Pages demo (a triage run, the phone), with Playwright into `docs/images/`. |

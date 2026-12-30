@@ -66,7 +66,8 @@ export function expectedKeys(en, lang) {
   for (const key of Object.keys(en)) {
     if (key === '_meta') continue;
     const p = splitPlural(key);
-    if (!p) {
+    // a plural group always has `.one`; a key that only ends like one (report.other) is a plain key
+    if (!p || en[`${p.base}.one`] === undefined) {
       out.push({ key, source: en[key] });
       continue;
     }

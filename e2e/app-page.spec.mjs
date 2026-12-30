@@ -61,7 +61,7 @@ test('URL parameters apply: theme, accent, lang, tone, view=add, type, from, pla
   expect(await ab.evaluate((n) => n.style.getPropertyValue('--arghbox-accent'))).toBe('#336699')
   expect(await page.evaluate(() => document.documentElement.getAttribute('data-theme'))).toBe('dark')
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(29, 28, 34)')
-  await expect(page.locator('#arghbox-root h2')).toHaveText('Report a bug')
+  await expect(page.locator('#arghbox-root h2')).toHaveText('Zgłoś błąd') // lang=pl
 
   await page.locator('#f-title').fill('Please add a widget for the home screen')
   await page.locator('#arghbox-root form button[type=submit]').click()

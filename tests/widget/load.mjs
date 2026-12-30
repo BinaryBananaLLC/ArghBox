@@ -8,17 +8,18 @@ import { fileURLToPath } from 'node:url'
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 export const arghboxDir = path.join(root, 'arghbox')
 
-export function loadScript(file, extra = {}) {
+// `globals` are what a script reads without `window.`; `edit` changes the source first (other marker blocks).
+export function loadScript(file, extra = {}, { document: doc, globals = {}, edit = (s) => s } = {}) {
   const window = {
     btoa: (s) => Buffer.from(s, 'latin1').toString('base64'),
     crypto: { getRandomValues: (a) => { for (let i = 0; i < a.length; i++) a[i] = (i * 37 + 11) & 255; return a } },
     addEventListener() {}, dispatchEvent() {}, CustomEvent: class {}, __arghboxTest: true, ...extra,
   }
-  const document = { currentScript: null, querySelector: () => null, addEventListener() {}, documentElement: { lang: 'en' }, body: null }
+  const document = doc || { currentScript: null, querySelector: () => null, addEventListener() {}, documentElement: { lang: 'en' }, body: null }
   window.window = window
   window.document = document
-  const ctx = vm.createContext({ window, document, console, setTimeout, clearTimeout })
-  vm.runInContext(fs.readFileSync(path.join(arghboxDir, file), 'utf8'), ctx, { filename: file })
+  const ctx = vm.createContext({ window, document, console, setTimeout, clearTimeout, ...globals })
+  vm.runInContext(edit(fs.readFileSync(path.join(arghboxDir, file), 'utf8')), ctx, { filename: file })
   return window
 }
 

@@ -3,10 +3,10 @@
   'use strict';
   var VERSION = '0.6.0';
   /* arghbox:labels:start */
-  var LABELS = {"en":"Feedback"};
+  var LABELS = {"en":"Feedback","ar":"\u0645\u0644\u0627\u062d\u0638\u0627\u062a","az":"R\u0259y","bg":"\u041e\u0431\u0440\u0430\u0442\u043d\u0430 \u0432\u0440\u044a\u0437\u043a\u0430","bn":"\u09ae\u09a4\u09be\u09ae\u09a4","cs":"Zp\u011btn\u00e1 vazba","da":"Feedback","de":"Feedback","el":"\u0397 \u03b3\u03bd\u03ce\u03bc\u03b7 \u03c3\u03b1\u03c2","es":"Sugerencias","et":"Tagasiside","fa":"\u0628\u0627\u0632\u062e\u0648\u0631\u062f","fi":"Palaute","fil":"Feedback","fr":"Avis","he":"\u05de\u05e9\u05d5\u05d1","hi":"\u092b\u093c\u0940\u0921\u092c\u0948\u0915","hr":"Mi\u0161ljenje","hu":"Visszajelz\u00e9s","id":"Masukan","it":"Feedback","ja":"\u30d5\u30a3\u30fc\u30c9\u30d0\u30c3\u30af","ko":"\ud53c\ub4dc\ubc31","lt":"Atsiliepimai","lv":"Atsauksmes","ms":"Maklum balas","nl":"Feedback","no":"Tilbakemelding","pl":"Opinie","pt":"Sugest\u00f5es","pt-BR":"Feedback","ro":"Feedback","ru":"\u041e\u0431\u0440\u0430\u0442\u043d\u0430\u044f \u0441\u0432\u044f\u0437\u044c","sk":"Sp\u00e4tn\u00e1 v\u00e4zba","sl":"Mnenja","sr":"\u0423\u0442\u0438\u0441\u0446\u0438","sr-Latn":"Utisci","sv":"Feedback","th":"\u0e02\u0e49\u0e2d\u0e40\u0e2a\u0e19\u0e2d\u0e41\u0e19\u0e30","tr":"Geri bildirim","uk":"\u0412\u0456\u0434\u0433\u0443\u043a\u0438","vi":"G\u00f3p \u00fd","zh":"\u610f\u89c1\u53cd\u9988","zh-TW":"\u610f\u898b\u56de\u994b"};
   /* arghbox:labels:end */
   /* arghbox:langs:start */
-  var LANGS = ["en"];
+  var LANGS = ["en","ar","az","bg","bn","cs","da","de","el","es","et","fa","fi","fil","fr","he","hi","hr","hu","id","it","ja","ko","lt","lv","ms","nl","no","pl","pt","pt-BR","ro","ru","sk","sl","sr","sr-Latn","sv","th","tr","uk","vi","zh","zh-TW"];
   /* arghbox:langs:end */
   var api = window.ArghBox = window.ArghBox || { version: VERSION };
   if (api._on) return;
@@ -15,9 +15,12 @@
   if (window.__arghboxTest) api._h = { matchLang, parseHash };
 
   function matchLang(want, list) {
-    want = (want || '').toLowerCase().replace('_', '-');
+    // other codes for the same language, and Traditional Chinese by script or region
+    want = (want || '').toLowerCase().replace(/_/g, '-').replace(/^zh-(hant|hk|mo)\b.*/, 'zh-tw')
+      .replace(/^(nb|nn|iw|in|tl)\b/, function (m) { return { nb: 'no', nn: 'no', iw: 'he', in: 'id', tl: 'fil' }[m]; });
+    var p = want.split('-');
     function find(w) { return list.find(function (l) { return l.toLowerCase() == w; }); }
-    return find(want) || find(want.split('-')[0]) || 'en';
+    return find(want) || find(p[0] + '-' + p[1]) || find(p[0]) || 'en';
   }
   function parseHash(hash) {
     var m = /^#arghbox(?:-(add(-[a-z]\w{1,19})?|bug|news|\d+))?$/i.exec(hash);
@@ -91,6 +94,7 @@
       if (me != seq) return;
       var m = shadow.querySelector('.m') || tw.appendChild(document.createElement('div'));
       m.className = 'm';
+      m.dir = 'ltr'; // English, also on a right to left page
       m.setAttribute('role', 'alert');
       m.textContent = 'Could not load. Are you offline?';
       setTimeout(function () { m.remove(); }, 7000);
@@ -129,10 +133,8 @@
     function data(n, d) { return script.getAttribute('data-' + n) || d; }
     var base = src.replace(/[^\/?#]*([?#].*)?$/, '');
     var v = (/[?&]v=([^&#]*)/.exec(src) || [0, VERSION])[1];
-    var want = data('lang', document.documentElement.lang), lang = matchLang(want, LANGS);
     var pos = data('position') == 'left' ? 'left' : 'right';
     var off = Math.min(90, Math.max(10, parseFloat(data('offset', 50)) || 50));
-    var label = data('label', LABELS[lang] || LABELS.en);
     var pol;
     try { pol = trustedTypes && trustedTypes.createPolicy('arghbox', { createScriptURL: function (u) { return u; } }); } catch (e) { }
     days = parseFloat(data('dismiss-days', 30));
@@ -141,10 +143,17 @@
     var mw = parseFloat(data('tab-min-width', 0));
     narrow = mw > 0 && matchMedia('(max-width:' + (mw - 0.02) + 'px)');
 
+    // again when the page changes <html lang>; an open dialog keeps its language until the next open
+    function relang() {
+      cfg.want = data('lang', document.documentElement.lang);
+      cfg.lang = matchLang(cfg.want, LANGS);
+      tabBtn.lastChild.textContent = data('label', LABELS[cfg.lang] || LABELS.en);
+    }
+
     wrap = document.createElement('div');
     cfg = {
       api: data('api', base + 'api.php'), base, ver: v,
-      appUrl: base + 'arghbox-app.js?v=' + v, lang, want, wrap, theme: data('theme', 'auto'),
+      appUrl: base + 'arghbox-app.js?v=' + v, wrap, theme: data('theme', 'auto'),
       tone: data('tone') == 'neutral' ? 'neutral' : 'funny', z: parseInt(data('z')) || 2147483000,
       credit: data('credit') != 'off', page: data('page', ''), nonce: script.nonce,
       su: function (u) { return pol ? pol.createScriptURL(u) : u; }
@@ -172,7 +181,8 @@
     svg.setAttribute('viewBox', '0 0 24 24');
     svg.appendChild(document.createElementNS(NS, 'path')).setAttribute('d', 'M1 6a5 5 0 0 1 5-5h12a5 5 0 0 1 5 5v12a5 5 0 0 1-5 5H6a5 5 0 0 1-5-5zM12 3v18h6a3 3 0 0 0 3-3V6a3 3 0 0 0-3-3zM15.5 17a1 1 0 0 1 2 0 1 1 0 0 1-2 0zM15.5 7a1 1 0 0 1 2 0v7a1 1 0 0 1-2 0zM5.5 17a1 1 0 0 0 2 0 1 1 0 0 0-2 0zM3 9.5a1 1 0 0 0 2 0 1.5 1.5 0 1 1 2.25 1.3 3.5 3.5 0 0 0-1.75 3 1 1 0 0 0 2 0 1.5 1.5 0 0 1 .75-1.3A3.5 3.5 0 1 0 3 9.5z');
     tabBtn.appendChild(document.createElement('span')).className = 'l';
-    tabBtn.lastChild.textContent = label;
+    tabBtn.lastChild.dir = 'auto';
+    relang();
     tabBtn.onclick = function () { open({}); };
     tabBtn.onpointerenter = tabBtn.onfocus = function () {
       if (!prefetched) { prefetched = 1; fetch(cfg.appUrl, { credentials: 'omit', mode: 'no-cors' }).catch(function () {}); }
@@ -197,9 +207,9 @@
     addEventListener('hashchange', onHash);
     document.addEventListener('click', onClick, true);
     if (narrow) narrow.addEventListener('change', paintTab);
-    var mo = new MutationObserver(function () { attach(); watch(); });
+    var mo = new MutationObserver(function () { attach(); watch(); relang(); });
     function watch() {
-      mo.observe(document.documentElement, { childList: true });
+      mo.observe(document.documentElement, { childList: true, attributeFilter: ['lang'] });
       mo.observe(document.body, { childList: true });
     }
     watch();

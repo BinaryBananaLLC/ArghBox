@@ -113,7 +113,13 @@ test('run() with a mocked fetch writes the language file, state and loader block
   } finally { fs.rmSync(root, { recursive: true, force: true }) }
 })
 
+// the text of the real Polish file, or '' when there is none: a dry run must leave it as it is
+function plFile() {
+  try { return fs.readFileSync(path.join(REPO, 'arghbox', 'i18n', 'pl.json'), 'utf8') } catch { return '' }
+}
+
 test('CLI --dry-run needs no credentials, prints the plan and writes nothing', () => {
+  const plBefore = plFile()
   const before = fs.readFileSync(path.join(REPO, 'arghbox', 'arghbox.js'), 'utf8')
   const r = spawnSync(process.execPath, [path.join(REPO, 'tools', 'translate.mjs'), 'pl', '--dry-run'], {
     encoding: 'utf8',
@@ -122,7 +128,7 @@ test('CLI --dry-run needs no credentials, prints the plan and writes nothing', (
   assert.equal(r.status, 0, r.stderr)
   assert.match(r.stdout, /pl \(Polish\): \d+ of \d+ strings to translate/)
   assert.equal(fs.readFileSync(path.join(REPO, 'arghbox', 'arghbox.js'), 'utf8'), before)
-  assert.ok(!fs.existsSync(path.join(REPO, 'arghbox', 'i18n', 'pl.json')))
+  assert.equal(plFile(), plBefore)
   const bad = spawnSync(process.execPath, [path.join(REPO, 'tools', 'translate.mjs'), '--oops'], { encoding: 'utf8' })
   assert.equal(bad.status, 2)
 })
@@ -185,11 +191,12 @@ test('each language is saved as soon as it is done: a failure on language 2 keep
 })
 
 test('CLI without --paid is a dry run even when credentials exist', () => {
+  const plBefore = plFile()
   const r = spawnSync(process.execPath, [path.join(REPO, 'tools', 'translate.mjs'), 'pl'], {
     encoding: 'utf8',
     env: { ...process.env, AZURE_OPENAI_ENDPOINT: 'http://127.0.0.1:9', AZURE_OPENAI_API_KEY: 'x', AZURE_OPENAI_DEPLOYMENT: 'x' },
   })
   assert.equal(r.status, 0, r.stderr)
   assert.match(r.stdout, /Nothing is sent without --paid/)
-  assert.ok(!fs.existsSync(path.join(REPO, 'arghbox', 'i18n', 'pl.json')))
+  assert.equal(plFile(), plBefore)
 })

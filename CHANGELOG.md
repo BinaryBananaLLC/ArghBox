@@ -4,6 +4,18 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Added
+
+- **43 new languages.** Besides English, the widget now speaks Arabic, Azerbaijani, Bengali, Bulgarian, Chinese (Simplified and Traditional), Croatian, Czech, Danish, Dutch, Estonian, Filipino, Finnish, French, German, Greek, Hebrew, Hindi, Hungarian, Indonesian, Italian, Japanese, Korean, Latvian, Lithuanian, Malay, Norwegian, Persian, Polish, Portuguese (Portugal and Brazil), Romanian, Russian, Serbian (Cyrillic and Latin), Slovak, Slovenian, Spanish, Swedish, Thai, Turkish, Ukrainian and Vietnamese. It picks the language of your page, or the one in `data-lang`. See `docs/translations.md`.
+- **Right to left.** In Arabic, Hebrew and Persian the dialog is mirrored, and text from visitors and from you keeps its own direction.
+- **A QR code button next to every ntfy topic on the admin page.** Before, the setup steps had only a Copy button, so you had to send the new topic to your phone yourself. Now click **QR code** and scan it.
+- **Language changes without a reload.** When your page changes `<html lang>`, the tab label follows at once and the dialog the next time it opens.
+
+### Changed
+
+- A vote button is as wide as the longer of its two words, so long words fit and a vote moves nothing.
+- The size budgets are now 5 KB gzipped for the loader (was 4 KB) and 24 KB for the dialog script (was 23 KB).
+
 ## [0.6.0] - 2026-12-25
 
 ### Added

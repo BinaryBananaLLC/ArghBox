@@ -114,8 +114,9 @@ Upgrading is then `npm install --save-dev arghbox@latest`. For the `?v=` in the 
 - **What's new.** Drop a `changelog.json` next to your config and visitors get a "What's new" tab with your notes per version. [How](docs/configuration.md#whats-new)
 - **Ask your box questions.** Connect it to Claude Code, Cursor or VS Code ([MCP](docs/mcp.md)) and ask "what are people asking about exports?"
 - **Your data stays yours.** One SQLite file. Export to JSON, CSV or Jira any time, or follow the Atom feed in Slack. [More](docs/integrations.md)
+- **Speaks your visitors' language.** English and 43 more languages, right to left included. [Translations](docs/translations.md)
 - **Private by design.** No cookies, no emails, no raw IP addresses stored.
-- **Fits your site.** Under 4 KB to load. Light and dark themes, your colours, full screen on phones, works with a keyboard and screen readers. [Options](docs/configuration.md)
+- **Fits your site.** Under 5 KB to load. Light and dark themes, your colours, full screen on phones, works with a keyboard and screen readers. [Options](docs/configuration.md)
 - **Moderation tools.** A Report button on every entry, auto-hide after 3 reports, block an author, undo anything.
 - **Know right away.** A free ping on your phone ([ntfy](https://ntfy.sh)), in Discord, Slack, Telegram or Google Chat, or by email, for each new entry or once a day. No cron job. [Notifications](docs/notifications.md)
 
@@ -160,7 +161,7 @@ If your host runs PHP 8.1 or newer, yes: WordPress, a static site generator or p
 <details>
 <summary><b>Does it slow my pages down?</b></summary>
 
-No. The loader is under 4 KB gzipped and loads nothing else until someone opens the tab.
+No. The loader is under 5 KB gzipped and loads nothing else until someone opens the tab.
 
 </details>
 

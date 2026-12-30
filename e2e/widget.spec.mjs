@@ -1263,12 +1263,12 @@ test('events: ready, open, add, vote, close, dismiss fire with no visitor text i
 })
 
 test('language: data-lang falls back to English when no translation exists; html lang is used', async ({ page, servers }) => {
-  await page.goto(hostUrl(servers, 'plain', { htmllang: 'pl' }))
+  await page.goto(hostUrl(servers, 'plain', { htmllang: 'xx' }))
   await expect(tab(page)).toHaveText('Feedback')
   await openDialog(page)
   await expect(panel(page).locator('h2')).toHaveText('Ideas, bugs and questions')
   await page.evaluate(() => ArghBox.close())
-  await load(page, servers, { 'data-lang': 'de-AT' })
+  await load(page, servers, { 'data-lang': 'cy-GB' })
   await openDialog(page)
   await expect(panel(page).locator('h2')).toHaveText('Ideas, bugs and questions')
 })
@@ -1790,7 +1790,7 @@ test('a host page in windows-1250 without a charset on the scripts: the files ar
   })
   await page.goto(`${servers.siteUrl}/windows-1250.html`)
   expect(await page.evaluate(() => document.characterSet.toLowerCase())).toBe('windows-1250')
-  await expect(tab(page)).toHaveText('Feedback')
+  await expect(tab(page)).toHaveText('Opinie') // the page is Polish
   await tab(page).click()
   await expect(card(page, 'Dark mode')).toBeVisible()
   await panel(page).getByRole('searchbox').fill('tryb ciemný') // alias "Tryb ciemny": the accent folding works
@@ -1965,10 +1965,10 @@ test('the loader finds its own tag by the LAST arghbox.js script when currentScr
 test('a language with no loader label falls back to the English label', async ({ page, servers }) => {
   await page.route('**/arghbox/arghbox.js*', async (route) => {
     const r = await route.fetch()
-    const body = (await r.text()).replace('var LANGS = ["en"];', 'var LANGS = ["en","pl"];')
+    const body = (await r.text()).replace(/var LANGS = .*;/, 'var LANGS = ["en","xx"];')
     await route.fulfill({ response: r, body })
   })
-  await load(page, servers, { 'data-lang': 'pl' })
+  await load(page, servers, { 'data-lang': 'xx' })
   await expect(tab(page)).toHaveText('Feedback')
 })
 

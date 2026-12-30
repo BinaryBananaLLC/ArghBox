@@ -31,7 +31,7 @@ All parameters are optional. A value that is not valid is ignored. Encode every 
 | `type` | `idea`, `bug`, `question` or one of [your own types](configuration.md#your-own-types) | The type that is already selected on the add form. |
 | `theme` | `auto`, `light`, `dark` | Default `auto`: follows the phone. Use `light` or `dark` to match your app. |
 | `accent` | `#rgb` or `#rrggbb` | The accent colour. Write `#` as `%23` in the URL. |
-| `lang` | 2 to 12 letters or `-`, for example `pl` | The language of the board. Default: the phone's language. |
+| `lang` | 2 to 12 letters or `-`, for example `pl` | The language of the board ([which languages](translations.md#the-languages)); Arabic, Hebrew and Persian show right to left. Default: English, so pass your app's language. |
 | `tone` | `funny`, `neutral` | The wording. Default `funny`. |
 
 A link such as `app.html#arghbox-add`, `#arghbox-bug` or `#arghbox-add-region` (a type of your own) opens the add form, and `#arghbox-12` opens entry 12, like on the web.

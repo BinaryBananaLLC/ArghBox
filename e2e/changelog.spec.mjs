@@ -5,9 +5,9 @@ import { test, expect, hostUrl } from './support/servers.mjs'
 const panel = (page) => page.locator('#arghbox-root .panel')
 const tab = (page, name) => panel(page).getByRole('tab', { name })
 const NOTES = [
-  { version: '15', date: '2026-12-24', title: { de: 'Excel-Dateien', en: 'Excel files' }, items: [
+  { version: '15', date: '2026-12-24', title: { cy: 'Excel-Dateien', en: 'Excel files' }, items: [
     { type: 'new', text: 'Open .xlsx files: https://example.com/excel' },
-    { type: 'improved', text: { en: 'Faster maps', de: 'Schnellere Karten' } },
+    { type: 'improved', text: { en: 'Faster maps', cy: 'Schnellere Karten' } },
     { type: 'fixed', text: '<b>Bold</b> stays text' },
     { type: '', text: '[Contour map](https://example.com/contours) draws lines, [this](javascript:alert(1)) does nothing' },
   ] },
@@ -127,21 +127,26 @@ const selected = (page, name) => expect(tab(page, name)).toHaveAttribute('aria-s
 const scroller = (page) => panel(page).locator('.sc')
 
 test('the owner\'s texts follow the page\'s language, also one the dialog has no translation for', async ({ page, servers, api }) => {
-  api.set({ changelog: NOTES, types: [{ id: 'idea' }, { id: 'region', label: { en: 'Region', de: 'Gebiet' }, title: { en: 'Suggest a region', de: 'Gebiet vorschlagen' } }] })
+  api.set({ changelog: NOTES, types: [{ id: 'idea' }, { id: 'region', label: { en: 'Region', cy: 'Gebiet' }, title: { en: 'Suggest a region', cy: 'Gebiet vorschlagen' } }] })
   const first = panel(page).locator('.nw').first()
   for (const [n, params, title, item] of [
-    [1, { htmllang: 'de' }, 'Excel-Dateien', 'Schnellere Karten'],
-    [2, { 'data-lang': 'de-AT' }, 'Excel-Dateien', 'Schnellere Karten'],
-    [3, { htmllang: 'de_CH' }, 'Excel-Dateien', 'Schnellere Karten'],
-    [4, { htmllang: 'de', 'data-lang': 'en' }, 'Excel files', 'Faster maps'], // data-lang wins
-    [5, { htmllang: 'fr' }, 'Excel files', 'Faster maps'], // not there: English
+    [1, { htmllang: 'cy' }, 'Excel-Dateien', 'Schnellere Karten'],
+    [2, { 'data-lang': 'cy-GB' }, 'Excel-Dateien', 'Schnellere Karten'],
+    [3, { htmllang: 'cy_GB' }, 'Excel-Dateien', 'Schnellere Karten'],
+    [4, { htmllang: 'cy', 'data-lang': 'en' }, 'Excel files', 'Faster maps'], // data-lang wins
+    [5, { htmllang: 'gd' }, 'Excel files', 'Faster maps'], // not there: English
   ]) {
     await page.goto(hostUrl(servers, 'plain', { n, ...params }, '#arghbox-news'))
     await expect(first.locator('h3')).toHaveText(title)
     await expect(first).toContainText(item)
     await expect(first.locator('.bd').first()).toHaveText('New') // the dialog itself stays English
   }
-  await page.goto(hostUrl(servers, 'plain', { htmllang: 'de' }, '#arghbox-add-region'))
+  // the same other codes as for the dialog: zh-HK gets the zh-TW text, not the zh one
+  api.set({ changelog: [{ ...NOTES[0], title: { en: 'Excel files', zh: 'Excel 文件', 'zh-tw': 'Excel 檔案' } }] })
+  await page.goto(hostUrl(servers, 'plain', { htmllang: 'zh-HK' }, '#arghbox-news'))
+  await expect(first.locator('h3')).toHaveText('Excel 檔案')
+  api.set({ changelog: NOTES })
+  await page.goto(hostUrl(servers, 'plain', { htmllang: 'cy' }, '#arghbox-add-region'))
   await expect(panel(page).locator('h2')).toHaveText('Gebiet vorschlagen')
   await expect(panel(page).getByLabel('Gebiet')).toBeChecked()
 })

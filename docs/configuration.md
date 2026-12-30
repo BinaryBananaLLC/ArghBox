@@ -162,7 +162,7 @@ All attributes are optional.
 | `data-position` | `right`, `left` | `right` |
 | `data-offset` | Vertical position of the tab, 10 to 90 (percent of the window height) | `50` |
 | `data-label` | Tab text | "Feedback" (translated when the language is available) |
-| `data-lang` | Language code, for example `pl` | the page's `<html lang>`, else `en` |
+| `data-lang` | Language code, for example `pl` or `zh-TW` ([which languages](translations.md#the-languages)). Arabic, Hebrew and Persian show right to left | the page's `<html lang>`, also when it changes without a reload, else `en` |
 | `data-theme` | `auto` follows the visitor's light or dark setting, `light`, `dark`, or `host` follows your site (the `dark` class on `<html>` or `data-theme="dark"` on it) | `auto` |
 | `data-accent` | Any CSS colour, including `var(--your-variable)`. The same as `--arghbox-accent` below, and wins over it | `#e8553d` |
 | `data-tone` | `funny`, `neutral` | `funny` |

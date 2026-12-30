@@ -26,6 +26,18 @@ test('no notifications set up: the card shows the setup steps on the page, with 
   await expect(setup.locator('#notify-daily-lines')).toContainText("'notify_timezone' => 'Europe/Warsaw',");
   await expect(setup.getByRole('link', { name: 'the full guide' })).toHaveAttribute('href', /docs\/notifications\.md$/);
 
+  // Next to Copy, a QR code button brings that same topic to a phone, before anything is set up in config.php.
+  const qrButton = setup.getByRole('button', { name: 'QR code' });
+  const qr = setup.getByRole('img', { name: 'QR code: opens the ntfy setup on your phone' });
+  await expect(qrButton).toHaveAttribute('aria-expanded', 'false');
+  await expect(qr).toBeHidden();
+  await qrButton.click();
+  await expect(qrButton).toHaveAttribute('aria-expanded', 'true');
+  await expect(qr).toBeVisible();
+  await expect(qr).toHaveAttribute('data-text', `${stack.adminUrl}#ntfy=${topic}`);
+  await qrButton.click();
+  await expect(qr).toBeHidden();
+
   // Every visit gets its own topic, so two sites never share one by accident.
   await page.reload();
   await expect(setup.locator('#ntfy-topic')).not.toHaveText(topic);
@@ -75,6 +87,12 @@ test('targets are listed masked, the owner sees the ntfy topic to subscribe to; 
     });
     expect(drawn.squares).toBe(drawn.dark);
     expect(drawn.side).toBe(drawn.size + 8);
+    const qrButton = sub.getByRole('button', { name: 'QR code' });
+    await expect(qrButton).toHaveAttribute('aria-expanded', 'true');
+    await qrButton.click();
+    await expect(qr).toBeHidden();
+    await qrButton.click();
+    await expect(qr).toBeVisible();
 
     // Set up already: the steps stay folded away, and point to that topic instead of making up another.
     const setup = p.locator('details.notify-setup');
