@@ -1,4 +1,4 @@
-/*! ArghBox 0.7.0 | mobile app page | MIT | https://github.com/BinaryBananaLLC/ArghBox */
+/*! ArghBox 0.8.0 | mobile app page | MIT | https://github.com/BinaryBananaLLC/ArghBox */
 (function (w, d) {
   'use strict';
   var q = new URLSearchParams(w.location.search), me = d.currentScript, root = d.documentElement;
