@@ -4,6 +4,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-30
+
 ### Added
 
 - **Types that are links.** Give one of your types a `url`, and it shows next to the others with a small arrow and takes visitors to your own page or form. Your page can take the click over with the cancelable `arghbox:link` event, and mobile apps get a `link` message with the type. See `docs/configuration.md`, "Your own types".

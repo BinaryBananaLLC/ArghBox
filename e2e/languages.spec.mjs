@@ -8,7 +8,7 @@ const tabLabel = (page) => page.locator('#arghbox-root .t .l')
 const tab = (page, name) => panel(page).getByRole('tab', { name })
 
 const AR = {
-  _meta: { lang: 'ar', name: 'العربية', version: '0.6.0' },
+  _meta: { lang: 'ar', name: 'العربية', version: '0.7.0' },
   'tab.label': 'ملاحظات',
   'dialog.title': 'أفكار وأخطاء وأسئلة',
   'tab.ideas': 'أفكار',
