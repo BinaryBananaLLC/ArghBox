@@ -49,7 +49,7 @@
   // Links of the dialog open in the system browser (a WKWebView ignores target=_blank). composedPath sees into the shadow root.
   d.addEventListener('click', function (e) {
     var a = e.composedPath().filter(function (n) { return n.tagName === 'A' && n.href; })[0];
-    if (a && bridges().length && /^(https?|mailto):/i.test(a.href)) { e.preventDefault(); post('link', { url: a.href }); }
+    if (a && bridges().length && /^(https?|mailto):/i.test(a.href)) { e.preventDefault(); var ty = a.getAttribute('data-type'); post('link', ty ? { type: ty, url: a.href } : { url: a.href }); }
   });
   s.onerror = function () {
     closed.querySelector('h1').textContent = 'Feedback could not load';

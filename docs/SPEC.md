@@ -37,7 +37,7 @@ fix one of them in the same change. Version 0.6.0.
 ```
 arghbox/                  the folder site owners upload, served at /arghbox/
   arghbox.js              loader: tab + JS API, < 5 KB gzipped
-  arghbox-app.js          dialog, loaded on first intent, < 24 KB gzipped
+  arghbox-app.js          dialog, loaded on first intent, < 25 KB gzipped
   arghbox-preview.js      the local preview's in-memory box, loaded only on a local dev host (section 8)
   app.html                the mobile app page: the dialog full screen, for an app's WebView (section 8b)
   app-page.js             that page's script: URL parameters, loader tag, bridges to the app, < 2 KB gzipped
@@ -141,6 +141,19 @@ Missing keys fall back to defaults (merge, do not replace).
   accepts only configured ids: `invalid_input` "The type must be idea, bug or question." (the configured list).
   `list` sends `types` (the cleaned items), `admin.me` and `admin.queue` send `types: [{id, label}]` (one English or
   first label; built-ins `Idea`, `Bug`, `Question`). Exports keep the id; `jira-csv` maps custom types to `Task`.
+
+**Link types.** An item with a `url` is not a type of entries: it leads to a page or form the site already has
+(`['id' => 'region', 'label' => 'Region', 'url' => 'https://example.com/suggest-region']`). A built-in may have one too.
+- `url`: `http(s)://` with a host, or a path on the same site that starts with a single `/`; at most 300 bytes, without
+  whitespace, control or invisible characters or backslashes (browsers read `/\` as `//`). Any other value, also an
+  empty one, drops the whole item (it never becomes a text type), and `health` warns the owner.
+- When no type is left for the form (only links), the built-ins that are not links are added before them; when all
+  three built-ins are links, the three plain built-ins replace those links. The limit of 8 stays (the last links go),
+  and `health` warns.
+- `list` sends the item with its `url`. No place that takes a type accepts a link type, and `admin.me`,
+  `admin.queue` (so the triage packet), the MCP enums and notifications do not offer it. Entries that already have the
+  id keep it, as with a type that was left out: they stay listed, with the label as their badge, and can be filtered on
+  the admin page. A link type `bug` means no Bugs tab.
 
 **Where config.php is found**, first match wins:
 1. `getenv('ARGHBOX_CONFIG')` (absolute path; used by tests and dev)
@@ -837,9 +850,14 @@ window.ArghBox = {
   one entry's detail, used by the Atom feed) opens the dialog. The widget then removes that hash
   with `history.replaceState`, so the host's hash routing is untouched.
 - Events on `window` (`CustomEvent`): `arghbox:ready`, `arghbox:open`, `arghbox:close`,
-  `arghbox:add` (`detail: {type}`), `arghbox:vote` (`detail: {on}`), `arghbox:dismiss`, and
+  `arghbox:add` (`detail: {type}`), `arghbox:link`
+  (`detail: {type, url}`, the configured url; cancelable, see below), `arghbox:vote` (`detail: {on}`), `arghbox:dismiss`, and
   `arghbox:tab` (`detail: {visible}`) whenever the tab appears or disappears. Never put visitor
   text in `detail`.
+- `arghbox:link` fires when a visitor clicks a link type (section 3), before anything happens. A page that calls
+  `preventDefault()` takes over: the box closes (focus returns as on any close, unless the page has focused something
+  of its own) and nothing navigates. Else the browser follows the link. A click with Ctrl, Cmd, Shift or Alt, or with
+  the middle button, is an ordinary browser click and fires no event.
 - Tab state for host layouts: `#arghbox-root` carries `data-tab="shown"` or `data-tab="hidden"`.
   A host that needs to make room for the tab (for example a panel on the same edge) reads this
   attribute and listens to `arghbox:tab`. It never reads the widget's shadow DOM.
@@ -872,7 +890,7 @@ window.ArghBox = {
   tab label (not an own `data-label`) and the `lang` the app gets. An open dialog keeps its language until it is opened
   again.
 
-### App (`arghbox-app.js`, < 24 KB gzipped)
+### App (`arghbox-app.js`, < 25 KB gzipped)
 - Fetches `i18n/<lang>.json` (the language the loader matched) and `api.php?action=list` in parallel when it mounts,
   and the strings of a new language at the first opening after the page changed it.
 - **Direction**: the dialog's overlay, inside the shadow root, gets `dir="rtl"` for `ar`, `he`, `fa` and `ur` and
@@ -951,6 +969,15 @@ window.ArghBox = {
     - The Send button says what the visitor waits for: "Checking you are human..." with a spinner
       while Turnstile runs, "Tick the box above to send" (no spinner) while Cloudflare shows its
       checkbox, then "Sending..." with a spinner.
+    - **Link types** (section 3) stand in the same row, in the configured order, look like the other options and
+      carry a small up-right arrow (an inline SVG like the other icons, mirrored in right to left). Each is an `<a href>`,
+      not a radio, so choosing with the arrow keys never navigates: the radios stay one group by their `name`, and the
+      links are their own Tab stops in document order. With a link in the row, the row is `role="group"` instead of
+      `role="radiogroup"` (a radiogroup holds only radios), with the same name. A link to another origin has
+      `target="_blank"` and `rel="noopener"`; one to the same origin opens in the same tab. The row shows from two
+      options on, links included. A link type asked for by `#arghbox-add-<id>`, `open()` or `app.html?type=` opens the
+      form with the first real type, which is also the default; nothing navigates by itself. Closing by a link keeps
+      the draft as any close does.
     - While the title is typed (debounced 150 ms), up to 3 similar entries appear, open and
       closed ("Is it one of these? Vote instead"). Open ones have vote buttons; closed ones
       show their status and the start of the latest comment ("Declined: we keep the map 2D
@@ -1106,6 +1133,8 @@ A hash `#arghbox-<id>` (or `#arghbox-add`, `#arghbox-bug`, `#arghbox-add-<type>`
   `app-page.js` listens for clicks (using `composedPath()` to see into the open shadow root): when a bridge exists,
   a click on an `http(s):` or `mailto:` link prevents the default and posts `{source: "arghbox", type: "link",
   detail: {url}}`, and the app opens it in the system browser. Without a bridge the link behaves normally.
+  A link type is such a link, also on the same origin: its message is `detail: {type, url}` with the absolute url.
+  The box stays open, and there is no separate bridge message for `arghbox:link`.
 - **Delivery**: a bridge counts as reached only when its `postMessage` returned without throwing.
 - **Load failure**: when the loader script fails to load, the page shows "Feedback could not load" with a "Try
   again" button that reloads the page.
@@ -1243,7 +1272,7 @@ Files: `skill/arghbox-triage/` — `SKILL.md`, `PROMPT.md`, `RULES.md`, `triage.
 
 `arghbox` on npmjs.com holds the `arghbox/` folder (without `config.php`, databases, `data/` contents, logs and `.bak` files), the triage skill, `bin/`, `index.mjs`/`index.d.ts`, `tools/install.mjs` and `tools/new-secrets.mjs`. It has no runtime dependencies. `package.json`, `arghbox/VERSION`, `lib/version.php` and the CHANGELOG heading always carry the same version (`tests/tools/package.test.mjs`). `.github/workflows/release.yml` publishes a version only when the owner runs it (Actions, Release, Run workflow, or a pushed `vX.Y.Z` tag). Run by hand, it offers a choice of minor, patch or major: `tools/next-version.mjs` takes the last release (the highest stable `vX.Y.Z` tag or package.json) and raises that part; an optional exact tag box overrides it (pre-releases). The tag is the only version input: every job writes its version into the files with `tools/set-version.mjs` (package.json and the lockfile, `arghbox/VERSION`, `lib/version.php`, the widget headers and constants, docs and tests; CHANGELOG `## [Unreleased]` becomes the dated section used as the release notes), and after npm published, a last job commits the same change back to the branch (not for pre-releases). It refuses a tag older than package.json, a version already on npm and an already published release, builds the zips and the npm tarball with build provenance attestations, creates the GitHub Release (draft first, then published), and publishes to npm with `--provenance` (`--tag next` for pre-release versions). It runs no tests. `publishConfig` has no `provenance`, so a local `npm publish` works too.
 | `tools/translate.mjs <lang...> [--paid] [--all]` | **Owner only, paid** (Azure OpenAI). Translates missing or changed keys of `arghbox/i18n/en.json` into `i18n/<lang>.json`, updates the LABELS and LANGS blocks in `arghbox.js`. Reads `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY`, `AZURE_OPENAI_DEPLOYMENT` from the environment or the git-ignored `.secrets/azure-openai.json`. Without `--paid` it only prints what it would send and costs nothing. Agents never run it with `--paid`. |
-| `tools/check-size.mjs` | Fails when `arghbox.js` > 5 KB, `arghbox-app.js` > 24 KB or `app-page.js` > 2 KB gzipped. |
+| `tools/check-size.mjs` | Fails when `arghbox.js` > 5 KB, `arghbox-app.js` > 25 KB or `app-page.js` > 2 KB gzipped. |
 | `tools/render-art.mjs` | Renders the PNG art (favicons into `art/brand/`, social card, README banner) from `art/` sources with Playwright. |
 | `tools/build-pages.mjs [--out <dir>] [--serve [--port 8790]]` | Builds the GitHub Pages demo into `dist/pages/`: `demo/` plus the browser files of `arghbox/` (no PHP), the admin shell taken from `admin/index.php` as `arghbox/admin/index.html`, and `demo/backend.js` added before the widget, admin and app page scripts (it answers `api.php` in the browser; admin password `demo`). `--serve` serves it under `/ArghBox/` like GitHub Pages (`npm run demo`). `.github/workflows/demo.yml` publishes it after each successful Release run, or when run by hand. |
 | `tools/capture.mjs` | Takes the README screenshots of the real widget and admin page, and of the GitHub Pages demo (a triage run, the phone), with Playwright into `docs/images/`. |

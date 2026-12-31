@@ -71,6 +71,35 @@ does not, or reorder them. For example, a map site that takes requests for new r
 - Leaving a type out later stops new posts of it; the old ones stay, with their type.
 - Link straight to a type's form with `#arghbox-add-<id>` (`<a href="#arghbox-add-region">Suggest a region</a>`),
   `ArghBox.open({ view: 'add', type: 'region' })`, or `app.html?view=add&type=region` in a mobile app.
+**A type that is a link.** If your site already has a page or a form for something, give the type a `url`. It shows
+in the same row as the other types, with a small arrow, and takes the visitor there instead of opening a text form:
+
+```php
+'types' => [
+    'idea', 'bug', 'question',
+    ['id' => 'region', 'label' => 'Region', 'url' => 'https://example.com/suggest-region'],
+],
+```
+
+- `url` is an `http(s)` address, or a path on your site that starts with one `/` (`'/suggest-region'`), at most 300
+  characters, without spaces or backslashes. With a bad `url` the whole item is left out, and the health check says so.
+- A page of the same site opens in the same tab, another site in a new one.
+- To open your own form in the page instead, listen for `arghbox:link` and cancel it. The box then closes and
+  nothing navigates:
+
+  ```js
+  window.addEventListener('arghbox:link', (e) => {
+    if (e.detail.type !== 'region') return
+    e.preventDefault()
+    openRegionForm() // your own function; e.detail.url is the configured url
+  })
+  ```
+
+- A built-in can be a link too (`['id' => 'bug', 'url' => '/report']`). Posts that already have a link type's id stay
+  listed with its label. Visitors, you and the triage AI cannot give it to other posts.
+- You need at least one type with a form. With only links, the built-ins are added.
+- `#arghbox-add-region` does not follow the link: it opens the form with your first type.
+
 - The triage AI sees your types in its packet and may correct an entry to one of them. If a label alone does not
   say what a type is for, say it in `about`.
 
@@ -181,7 +210,7 @@ The tab is only one way in. Any page can open the same dialog from its own butto
 
 - A link or a visit to `#arghbox` opens the dialog. `#arghbox-add` opens the add form, `#arghbox-bug` starts a bug report, `#arghbox-add-<type>` opens the form of any type (such as one of [your own types](#your-own-types)), `#arghbox-news` opens [What's new](#whats-new), and `#arghbox-<id>` opens one entry (the Atom feed links use this). The widget removes the hash again, so the URL stays clean. Links need no JavaScript, work in Markdown (`[Share an idea](#arghbox-add)`) and still work when they are clicked before the widget has loaded. They must open in the same tab (no `target="_blank"`).
 - From JavaScript: `ArghBox.open({ type: 'bug', view: 'add' })`, `ArghBox.close()`, `ArghBox.showTab()` and `ArghBox.hideTab()`. Before the deferred script has run, `ArghBox` is not there yet, so links are the safer choice for content that shows at once.
-- Events on `window`: `arghbox:ready`, `arghbox:open`, `arghbox:close`, `arghbox:add`, `arghbox:vote`, `arghbox:dismiss` and `arghbox:tab`. They never carry visitor text.
+- Events on `window`: `arghbox:ready`, `arghbox:open`, `arghbox:close`, `arghbox:add`, `arghbox:link` (a [link type](#your-own-types) was clicked), `arghbox:vote`, `arghbox:dismiss` and `arghbox:tab`. They never carry visitor text.
 
 ```html
 <!-- in the header: the ArghBox icon as a link, in the colour of your text -->

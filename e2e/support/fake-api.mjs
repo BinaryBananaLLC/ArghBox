@@ -182,7 +182,7 @@ export function createFakeApi(options = {}) {
       case 'add': {
         const title = String(body.title || '').replace(/\s+/g, ' ').trim()
         const text = String(body.body || '').trim()
-        if (!(api.sw.types || [{ id: 'idea' }, { id: 'bug' }, { id: 'question' }]).some((t) => t.id === body.type)) return error(res, 'invalid_input', { field: 'type' })
+        if (!(api.sw.types || [{ id: 'idea' }, { id: 'bug' }, { id: 'question' }]).some((t) => t.id === body.type && !t.url)) return error(res, 'invalid_input', { field: 'type' })
         if (title.length < 4 || title.length > 120) return error(res, 'invalid_input', { field: 'title' })
         if (text.length > 2000) return error(res, 'invalid_input', { field: 'body' })
         const receipt = 'rcpt-' + api.nextId

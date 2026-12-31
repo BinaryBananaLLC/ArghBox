@@ -168,8 +168,10 @@ const AB_TYPE_TEXTS = ['label' => 30, 'title' => 80, 'placeholder' => 120, 'deta
  * array ['id' => 'region', 'label' => 'Region', 'title' => ..., 'placeholder' => ..., 'details' => ..., 'submit' => ...].
  * A built-in may override its texts; a custom type needs a label (its title defaults to the label). Bad or repeated
  * items are dropped, at most 8 are kept, and an empty result means the three built-ins.
+ * An item with a 'url' is a link type: the form leads there, and it is not a type of entries. A bad url drops the item.
+ * $warnings gets the lines for the health check.
  */
-function ab_clean_types($v): array
+function ab_clean_types($v, array &$warnings = []): array
 {
     $out = [];
     foreach (is_array($v) ? $v : [] as $item) {
@@ -181,6 +183,13 @@ function ab_clean_types($v): array
             continue;
         }
         $t = ['id' => $id];
+        if (array_key_exists('url', $item)) {
+            if (!ab_is_type_url($item['url'])) {
+                $warnings[] = 'types: ' . $id . ' was left out: its url must be http(s) or a path starting with one "/", without spaces, at most 300 characters.';
+                continue;
+            }
+            $t['url'] = $item['url'];
+        }
         foreach (AB_TYPE_TEXTS as $k => $max) {
             $s = ab_clean_type_text($item[$k] ?? null, $max);
             if ($s !== null) {
@@ -198,7 +207,34 @@ function ab_clean_types($v): array
             break;
         }
     }
-    return $out ? array_values($out) : array_map(static fn(string $id): array => ['id' => $id], AB_BUILTIN_TYPES);
+    if (ab_form_types($out)) {
+        return array_values($out);
+    }
+    // Nothing for the form: add the built-ins that are not links. When all three are, they replace their links.
+    $add = array_values(array_diff(AB_BUILTIN_TYPES, array_keys($out))) ?: AB_BUILTIN_TYPES;
+    if ($out) {
+        $warnings[] = 'types: only link types were left, so visitors also get built-in types.';
+    }
+    $links = array_slice(array_values(array_diff_key($out, array_flip($add))), 0, 8 - count($add));
+    return array_merge(array_map(static fn(string $id): array => ['id' => $id], $add), $links);
+}
+
+/** The types entries can have, which is every type that is not a link. */
+function ab_form_types(array $types): array
+{
+    return array_values(array_filter($types, static fn(array $t): bool => !isset($t['url'])));
+}
+
+/** A link type's url: http(s), or a path on the same site. No backslash: browsers read "/\host" as "//host". */
+function ab_is_type_url($v): bool
+{
+    if (!is_string($v) || strlen($v) > 300 || preg_match('/[\s\p{Cc}\p{Cf}\\\\]/u', $v) !== 0) {
+        return false;
+    }
+    if (preg_match('~^/(?!/)~', $v) === 1) {
+        return true;
+    }
+    return preg_match('~^https?://[^/?#]~i', $v) === 1 && !empty(parse_url($v)['host']);
 }
 
 /** One type text: a string, or a map of language code => string. Returns null when nothing usable is left. */
@@ -226,10 +262,10 @@ function ab_clean_type_text($v, int $max)
     return $map ?: null;
 }
 
-/** The configured type ids, in order. */
+/** The configured ids an entry can have, in order (link types are not among them). */
 function ab_type_ids(): array
 {
-    return array_column(ab_config()['types'], 'id');
+    return array_column(ab_form_types(ab_config()['types']), 'id');
 }
 
 /** Throws invalid_input unless $v is a configured type id. */
@@ -250,7 +286,7 @@ function ab_types_brief(array $cfg): array
     return array_map(static function (array $t) use ($names): array {
         $l = $t['label'] ?? ($names[$t['id']] ?? $t['id']);
         return ['id' => $t['id'], 'label' => is_array($l) ? ($l['en'] ?? reset($l)) : $l];
-    }, $cfg['types']);
+    }, ab_form_types($cfg['types']));
 }
 
 function ab_document_root(): string
@@ -376,7 +412,9 @@ function ab_config_load(): ?array
         $warn[] = 'notify_from is not a valid email address, so the host\'s default sender is used.';
     }
     $cfg['_notify_warnings'] = $warn;
-    $cfg['types'] = ab_clean_types($cfg['types']);
+    $typeWarnings = [];
+    $cfg['types'] = ab_clean_types($cfg['types'], $typeWarnings);
+    $cfg['_type_warnings'] = $typeWarnings;
     $cfg['welcome'] = ab_truncate(trim(is_string($cfg['welcome']) ? $cfg['welcome'] : ''), 500);
     $cfg['read_token_sha256'] = strtolower((string)$cfg['read_token_sha256']);
     $cfg['auto_apply_min_confidence'] = (int)$cfg['auto_apply_min_confidence'];

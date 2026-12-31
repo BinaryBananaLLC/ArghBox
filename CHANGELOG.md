@@ -6,6 +6,16 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
+- **Types that are links.** Give one of your types a `url`, and it shows next to the others with a small arrow and takes visitors to your own page or form. Your page can take the click over with the cancelable `arghbox:link` event, and mobile apps get a `link` message with the type. See `docs/configuration.md`, "Your own types".
+
+### Changed
+
+- The size budget of the dialog script is now 25 KB gzipped (was 24 KB).
+
+## [0.7.0] - 2026-12-30
+
+### Added
+
 - **43 new languages.** Besides English, the widget now speaks Arabic, Azerbaijani, Bengali, Bulgarian, Chinese (Simplified and Traditional), Croatian, Czech, Danish, Dutch, Estonian, Filipino, Finnish, French, German, Greek, Hebrew, Hindi, Hungarian, Indonesian, Italian, Japanese, Korean, Latvian, Lithuanian, Malay, Norwegian, Persian, Polish, Portuguese (Portugal and Brazil), Romanian, Russian, Serbian (Cyrillic and Latin), Slovak, Slovenian, Spanish, Swedish, Thai, Turkish, Ukrainian and Vietnamese. It picks the language of your page, or the one in `data-lang`. See `docs/translations.md`.
 - **Right to left.** In Arabic, Hebrew and Persian the dialog is mirrored, and text from visitors and from you keeps its own direction.
 - **A QR code button next to every ntfy topic on the admin page.** Before, the setup steps had only a Copy button, so you had to send the new topic to your phone yourself. Now click **QR code** and scan it.

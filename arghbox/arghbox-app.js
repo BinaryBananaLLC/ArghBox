@@ -84,7 +84,8 @@
     '.types{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px;border:0;padding:0}' +
     '.ty{flex:1;min-width:30%;position:relative}' +
     '.ty input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}' +
-    '.ty span{display:flex;align-items:center;justify-content:center;min-height:44px;padding:2px 8px;text-align:center;border:1.5px solid var(--ib);border-radius:12px;font-weight:600}' +
+    '.ty>span{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:2px 8px;text-align:center;border:1.5px solid var(--ib);border-radius:12px;font-weight:600}' +
+    '.panel a.ty{color:inherit;text-decoration:none;border-radius:12px}' +
     '.ty input:checked+span{background:var(--acs);border-color:var(--acs);color:#fff}' +
     '.ty input:focus-visible+span{outline:2px solid var(--ring);outline-offset:2px}' +
     'label{display:block;margin:12px 0 4px;font-weight:600}' +
@@ -132,7 +133,8 @@
     x: 'M6 6l12 12M18 6L6 18',
     back: 'M15 6l-6 6 6 6',
     next: 'M9 6l6 6-6 6',
-    ok: 'M5 12.5l4.5 4.5L19 7.5'
+    ok: 'M5 12.5l4.5 4.5L19 7.5',
+    out: 'M7 17L17 7M9 7h8v8'
   };
 
 
@@ -395,7 +397,7 @@
     });
   }
   function ic(name) {
-    var s = h('span', { class: /^(back|next)$/.test(name) ? 'ic fl' : 'ic', 'aria-hidden': 'true' });
+    var s = h('span', { class: /^(back|next|out)$/.test(name) ? 'ic fl' : 'ic', 'aria-hidden': 'true' });
     var NS = 'http://www.w3.org/2000/svg', g = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
     g.setAttribute('viewBox', '0 0 24 24');
     p.setAttribute('d', ICONS[name]);
@@ -528,7 +530,9 @@
     }
     function siteName() { return S.site.name || window.location.hostname; }
     function typeOf(k) { return S.types.find(function (o) { return o.id == k; }); }
-    function curType() { return typeOf(S.draft.type) ? S.draft.type : S.types[0].id; }
+    // a type the form sends; a link type only leads somewhere else
+    function formType(k) { var o = typeOf(k); return o && !o.url; }
+    function curType() { return formType(S.draft.type) ? S.draft.type : S.types.find(function (o) { return !o.url; }).id; }
     // the owner's text: a string or {lang: text}, in the page's language, not the dialog's
     function own(v) {
       var l = (cfg.want || 'en').toLowerCase().replace(/_/g, '-'), m = cfg.lang.toLowerCase(); // m: zh-HK is read as zh-tw
@@ -946,7 +950,7 @@
       if (S.listState === 'loading') { box.appendChild(h('p', { class: 'empty', text: t('list.loading') })); return; }
       if (S.listState === 'error') { retryBox(box, S.listErr, function () { S.listState = 'loading'; paintList(); loadList(); }); return; }
       if (S.tab === 'news') { paintNews(box); return; }
-      var list = tabEntries(S.entries, typeOf('bug') ? S.tab : 'all');
+      var list = tabEntries(S.entries, formType('bug') ? S.tab : 'all');
       if (S.tag) list = list.filter(function (e) { return (e.tags || []).indexOf(S.tag) >= 0; });
       var ranked = S.q ? rank(S.q, list, 0.4) : null;
       list = ranked ? ranked.map(function (x) { return x.e; }) : sortEntries(list, S.sort);
@@ -988,7 +992,7 @@
       paintControls();
     }
     function paintControls() {
-      var R = S.refs, bug = !!typeOf('bug');
+      var R = S.refs, bug = formType('bug');
       if (S.tab === 'news' ? S.listState === 'ok' && !S.news : !bug) toTab('ideas');
       var news = S.tab === 'news';
       R.tabs.bugs.hidden = !bug;
@@ -1193,7 +1197,7 @@
     function viewAdd() {
       var d = S.draft, ctx = currentContext(), t0 = Date.now(), F = {};
       var back = function () { setView('list'); };
-      var types = h('div', { class: 'types', role: 'radiogroup', 'aria-label': t('add.type') });
+      var types = h('div', { class: 'types', 'aria-label': t('add.type') });
       // a type a link asks for waits for the list, which brings the types
       S.paintTypes = function () {
         var k = curType(), j = JSON.stringify(S.types);
@@ -1202,10 +1206,18 @@
         types.j = j;
         types.textContent = '';
         types.hidden = S.types.length < 2;
+        // a radiogroup holds only radios: with a link in the row it is a plain group (the radios stay one by their name)
+        types.setAttribute('role', S.types.some(function (o) { return o.url; }) ? 'group' : 'radiogroup');
         S.types.forEach(function (o) {
+          var label = tx(o.id, 'label', 'type.');
+          if (o.url) {
+            var away = new URL(o.url, location.href).origin !== location.origin;
+            types.appendChild(h('a', { class: 'ty', href: o.url, 'data-type': o.id, target: away && '_blank', rel: away && 'noopener', onclick: function (ev) { follow(ev, o); } }, [h('span', null, [h('bdi', { text: label }), ic('out')])]));
+            return;
+          }
           var inp = h('input', { type: 'radio', name: 'type', value: o.id, onchange: function () { d.type = o.id; paintType(); } });
           inp.checked = k === o.id;
-          types.appendChild(h('label', { class: 'ty' }, [inp, h('span', { dir: 'auto', text: tx(o.id, 'label', 'type.') })]));
+          types.appendChild(h('label', { class: 'ty' }, [inp, h('span', { dir: 'auto', text: label })]));
         });
         if (F.hd) paintType();
       };
@@ -1267,7 +1279,7 @@
 
       // Enter in the title goes on to the details; Ctrl/Cmd+Enter sends
       var form = h('form', { class: 'vw', novalidate: true, onkeydown: function (ev) {
-        if (ev.key !== 'Enter' || ime(ev)) return;
+        if (ev.key !== 'Enter' || ime(ev) || ev.target.href) return;
         if (ev.ctrlKey || ev.metaKey) { ev.preventDefault(); F.submit.click(); } else if (ev.target === F.title) { ev.preventDefault(); F.body.focus(); }
       }, onsubmit: function (ev) {
         ev.preventDefault();
@@ -1412,6 +1424,19 @@
         setView('list');
         tryWant();
       }
+    }
+    // A link type: the page may take over (arghbox:link), else the browser follows the link.
+    function follow(ev, o) {
+      if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
+      document.removeEventListener('focusin', onFocusIn, true); // the page may focus what it opens
+      if (window.dispatchEvent(new window.CustomEvent('arghbox:link', { cancelable: true, detail: { type: o.id, url: o.url } }))) {
+        if (S.isOpen) document.addEventListener('focusin', onFocusIn, true);
+        return;
+      }
+      ev.preventDefault();
+      var a = deepActive();
+      if (a && a !== document.body && S.panel && !S.panel.contains(a)) S.from = null; // the focus stays there
+      close();
     }
     function focusables() {
       var out = Array.prototype.filter.call(S.panel.querySelectorAll('button,input,textarea,a[href],summary'), function (el) {

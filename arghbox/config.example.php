@@ -122,6 +122,8 @@ return [
     //   ['id' => 'region', 'label' => 'Region', 'title' => 'Suggest a region',
     //    'placeholder' => 'Which region should we add?', 'details' => 'Where is it?', 'submit' => 'Suggest it'],
     // Link to one with #arghbox-add-region. See docs/configuration.md, "Your own types".
+    // A type with a url leads to your own page or form instead (http(s) or a path starting with one /):
+    //   ['id' => 'region', 'label' => 'Region', 'url' => 'https://example.com/suggest-region'],
     'types' => ['idea', 'bug', 'question'],
 
     // "What's new" notes need no setting: put a changelog.json next to this file. See docs/configuration.md, "What's new".

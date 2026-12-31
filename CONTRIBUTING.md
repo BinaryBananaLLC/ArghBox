@@ -23,7 +23,7 @@ On Windows, a PHP from Scoop often ships these extensions without enabling them.
 | `npm run demo` | Builds the GitHub Pages demo into `dist/pages/` and serves it on http://127.0.0.1:8790/ArghBox/. No PHP: `demo/backend.js` answers the API in the browser. Admin password: `demo`. |
 | `npm test` | Unit tests (`node --test`): PHP through the API, the triage script, the tools and the widget helpers. Works offline. |
 | `npm run test:e2e` | Playwright tests: the widget in Chromium (desktop and phone), Firefox and WebKit (iPhone), the admin page in Chromium. Turnstile is replaced by a stub. |
-| `npm run check:size` | Fails when the loader exceeds 5 KB or the app exceeds 24 KB gzipped. |
+| `npm run check:size` | Fails when the loader exceeds 5 KB or the app exceeds 25 KB gzipped. |
 | `npm run test:all` | All of the above. |
 | `npm run capture` | Retakes the README screenshots into `docs/images/`. |
 | `npm run pack` | Builds the release zips into `dist/`. |
@@ -43,7 +43,7 @@ node tools/dev.mjs --port 8788 --dev-dir ../my-dev-state --origin http://localho
 
 - **PHP 8.1 compatible.** Shared hosts run PHP 8.1 and 8.2. Do not use 8.2+ syntax (readonly classes, DNF types, standalone `true`/`false`/`null` types, `json_validate`, property hooks, the pipe operator). Extensions you can rely on: PDO with SQLite, json, hash and openssl or random. `mbstring` and `curl` are optional.
 - **No build step, no runtime dependencies.** The `arghbox/` folder is uploaded as it is. The widget is hand-written ES2019 without modules. Node scripts use only Node built-ins. Playwright is the only dev dependency.
-- **Size budgets.** `arghbox.js` stays under 5 KB gzipped, because it loads on every page of the host site. `arghbox-app.js` stays under 24 KB gzipped. Run `npm run check:size`.
+- **Size budgets.** `arghbox.js` stays under 5 KB gzipped, because it loads on every page of the host site. `arghbox-app.js` stays under 25 KB gzipped. Run `npm run check:size`.
 - **Privacy.** Never store raw IP addresses, full user agents, emails or visitor cookies. Visitor text is shown with `textContent`, never `innerHTML`.
 - **Secrets** live only in `config.php` (git-ignored) or the environment. Tests make their own throwaway secrets. Never put real tokens, keys or email addresses in code, docs or fixtures.
 - **Nothing is deleted.** Moderation and merges are reversible and logged.

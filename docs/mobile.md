@@ -56,7 +56,7 @@ The page tells your app what happens. It posts one message for each of these eve
 | `close` | The visitor closed the board | `{}` |
 | `add` | The visitor sent an entry | `{"type": "idea"}` |
 | `vote` | The visitor voted or took a vote back | `{"on": true}` |
-| `link` | The visitor tapped a link (Contact, the credit link, a link in your comment) | `{"url": "..."}`, always `http:`, `https:` or `mailto:` |
+| `link` | The visitor tapped a link (Contact, the credit link, a link in your comment, a [link type](configuration.md#your-own-types)) | `{"url": "..."}`, always `http:`, `https:` or `mailto:`. A link type also has `"type"`, its id |
 
 The page posts to every bridge it finds. Each platform gets the message in its own way:
 
@@ -72,6 +72,8 @@ The Flutter channel is not called `ArghBox`, because that name is the widget's o
 **Closing.** When the visitor closes the board, the page posts `close` to the bridge. **An app that installs a bridge must handle `close`**: the page does not navigate anywhere then, and the visitor would be left on a blank page. If your app has no bridge, the page goes to the fixed address `arghbox://close`. Catch that address in your navigation callback and close the screen. (A normal browser cannot open it, so it shows a "Feedback closed" screen with an "Open again" button.) Catching the address is the simplest way. The examples below do both.
 
 **Links.** The board's links open in a new window, which a WKWebView ignores and other WebViews open inside the page. So when a bridge exists, the page does not follow a link: it posts `link` with the address, and your app opens it in the system browser. Without a bridge, links behave as in a browser, and you decide what a new window does (the Swift example shows how).
+
+**Link types.** A type with a `url` arrives as `link` with `{"type": "region", "url": "https://..."}`, also for a page of your own site, and the board stays open. Open it in the system browser, or use `type` to show your own screen.
 
 ## Swift
 

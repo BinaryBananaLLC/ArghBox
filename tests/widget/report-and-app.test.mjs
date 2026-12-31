@@ -220,7 +220,7 @@ test('app-page.js: links go to every bridge as a link message and are not follow
     ArghBoxAndroid: { postMessage: (m) => got.and.push(m) },
     ArghBoxFlutter: { postMessage: (m) => got.fl.push(m) },
   } })
-  const a = (href) => ({ tagName: 'A', href })
+  const a = (href, type) => ({ tagName: 'A', href, getAttribute: (k) => (k === 'data-type' && type) || null })
   for (const href of ['https://example.com/contact', 'http://example.com/', 'mailto:hi@example.com', 'HTTPS://EXAMPLE.COM/']) {
     const e = r.click([{ tagName: 'SPAN' }, a(href), { tagName: 'DIV' }])
     assert.equal(e.defaultPrevented, true, href)
@@ -235,6 +235,8 @@ test('app-page.js: links go to every bridge as a link message and are not follow
   }
   assert.equal(r.click([{ tagName: 'BUTTON' }]).defaultPrevented, false)
   assert.equal(got.rn.length, 4, 'nothing else was posted')
+  r.click([a('https://example.com/suggest-region', 'region')])
+  assert.deepEqual(plain(got.ios[4]), { source: 'arghbox', type: 'link', detail: { type: 'region', url: 'https://example.com/suggest-region' } })
   const none = runAppPage()
   assert.equal(none.click([a('https://example.com/')]).defaultPrevented, false)
 })

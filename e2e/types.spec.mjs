@@ -129,3 +129,127 @@ test('the mobile app page opens the form of a custom type from ?type=', async ({
   await page.goto(`${servers.siteUrl}/arghbox/app.html#arghbox-add-flag`)
   await expect(panel(page).locator('h2')).toHaveText('A flag is wrong')
 })
+
+// Link types: a type with a url leads to the site's own page or form.
+const linkSite = (servers) => [
+  { id: 'idea' },
+  { id: 'region', label: 'Region', url: 'https://example.com/suggest-region' }, // another origin
+  { id: 'bug' },
+  { id: 'flag', label: 'Flag', url: '/plain.html?suggest=flag' }, // the same origin
+]
+const link = (page, name) => panel(page).getByRole('link', { name })
+const watchLinks = (page, cancel) => page.addInitScript((cancel) => {
+  window.__links = []
+  window.addEventListener('arghbox:link', (e) => {
+    window.__links.push(e.detail)
+    if (cancel) e.preventDefault()
+  })
+}, cancel)
+
+test('link types stand between the radios as real links, and the keyboard never navigates by choosing', async ({ page, servers, api }) => {
+  api.set({ types: linkSite(servers) })
+  await openAdd(page, servers)
+  const row = panel(page).getByRole('group', { name: 'What is it?' })
+  await expect(row.locator('.ty')).toHaveText(['Idea', 'Region', 'Bug', 'Flag'])
+  await expect(panel(page).getByRole('radiogroup')).toHaveCount(0) // a radiogroup may hold only radios
+  await expect(row.getByRole('radio')).toHaveCount(2)
+  await expect(link(page, 'Region')).toHaveAttribute('href', 'https://example.com/suggest-region')
+  await expect(link(page, 'Region')).toHaveAttribute('target', '_blank')
+  await expect(link(page, 'Region')).toHaveAttribute('rel', 'noopener')
+  await expect(link(page, 'Flag')).toHaveAttribute('href', '/plain.html?suggest=flag')
+  await expect(link(page, 'Flag')).not.toHaveAttribute('target')
+  await expect(link(page, 'Region').locator('svg')).toBeVisible()
+  const heights = await row.locator('.ty>span').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))
+  for (const h of heights) expect(h).toBeGreaterThanOrEqual(44)
+
+  // the arrow keys move between the radios and skip the link; Tab goes on to the links
+  await panel(page).getByRole('radio', { name: 'Idea' }).focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(panel(page).getByRole('radio', { name: 'Bug' })).toBeChecked()
+  await expect(panel(page).locator('h2')).toHaveText('Report a bug')
+  await page.keyboard.press('Tab')
+  await expect(link(page, 'Flag')).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Shift+Tab')
+  await expect(link(page, 'Region')).toBeFocused()
+  await expect(page).toHaveURL(/plain\.html(\?[^#]*)?$/)
+})
+
+test('a page that cancels arghbox:link gets the box closed, keeps its focus, and the draft stays', async ({ page, servers, api }) => {
+  api.set({ types: linkSite(servers) })
+  await watchLinks(page, true)
+  await openAdd(page, servers)
+  await page.evaluate(() => window.addEventListener('arghbox:link', () => {
+    const f = document.body.appendChild(document.createElement('input'))
+    f.id = 'own-form'
+    f.focus()
+  }))
+  const before = page.url()
+  await panel(page).getByLabel('Title', { exact: true }).fill('Add the Faroe Islands')
+  await link(page, 'Region').click()
+  await expect(panel(page)).toHaveCount(0)
+  await expect(page.locator('#own-form')).toBeFocused()
+  expect(page.url()).toBe(before)
+  expect(page.context().pages()).toHaveLength(1)
+  expect(await page.evaluate(() => window.__links)).toEqual([{ type: 'region', url: 'https://example.com/suggest-region' }])
+
+  await page.evaluate(() => window.ArghBox.open())
+  await expect(panel(page).getByLabel('Title', { exact: true })).toHaveValue('Add the Faroe Islands')
+})
+
+test('else the browser follows the link: a new tab for another origin, the same tab for the same one', async ({ page, context, servers, api }) => {
+  await context.route('https://example.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '<title>Suggest</title>' }))
+  api.set({ types: linkSite(servers) })
+  await watchLinks(page, false)
+  await openAdd(page, servers)
+  const [tab] = await Promise.all([context.waitForEvent('page'), link(page, 'Region').click()])
+  await expect(tab).toHaveURL('https://example.com/suggest-region')
+  expect(await tab.evaluate(() => window.opener)).toBeNull()
+  await expect(panel(page)).toBeVisible()
+  expect(await page.evaluate(() => window.__links.length)).toBe(1)
+  await tab.close()
+
+  // a modified click is the browser's own: no event
+  const [other] = await Promise.all([context.waitForEvent('page'), link(page, 'Flag').click({ modifiers: ['Shift'] })])
+  await other.close()
+  expect(await page.evaluate(() => window.__links.length)).toBe(1)
+
+  await link(page, 'Flag').click()
+  await expect(page).toHaveURL(/plain\.html\?suggest=flag$/)
+  expect(context.pages()).toHaveLength(1)
+})
+
+test('asking for a link type opens the form with the first real type and goes nowhere', async ({ page, servers, api }) => {
+  api.set({ types: [{ id: 'region', label: 'Region', url: '/plain.html?gone=1' }, { id: 'bug' }, { id: 'idea' }] })
+  await watchLinks(page, false)
+  for (const hash of ['#arghbox-add-region', '#arghbox-add']) {
+    await openAdd(page, servers, hash)
+    await expect(panel(page).getByRole('radio', { name: hash === '#arghbox-add' ? 'Idea' : 'Bug' })).toBeChecked()
+  }
+  await page.evaluate(() => { window.ArghBox.close(); window.ArghBox.open({ view: 'add', type: 'region' }) })
+  await expect(panel(page).getByRole('radio', { name: 'Bug' })).toBeChecked()
+  await page.goto(`${servers.siteUrl}/arghbox/app.html?view=add&type=region`)
+  await expect(panel(page).getByRole('radio', { name: 'Bug' })).toBeChecked()
+  await expect(page).toHaveURL(/app\.html/)
+  expect(await page.evaluate(() => window.__links)).toEqual([])
+})
+
+test('in the app page a link type reaches the bridge as a link with its type', async ({ page, servers, api }) => {
+  api.set({ types: linkSite(servers) })
+  await page.addInitScript(() => { window.__msgs = []; window.ReactNativeWebView = { postMessage: (s) => window.__msgs.push(JSON.parse(s)) } })
+  await page.goto(`${servers.siteUrl}/arghbox/app.html?view=add`)
+  await link(page, 'Flag').click()
+  await expect.poll(() => page.evaluate(() => window.__msgs.filter((m) => m.type === 'link'))).toEqual([
+    { source: 'arghbox', type: 'link', detail: { type: 'flag', url: `${servers.siteUrl}/plain.html?suggest=flag` } },
+  ])
+  await expect(panel(page)).toBeVisible()
+})
+
+test('right to left: the arrow is mirrored and follows the label', async ({ page, servers, api }) => {
+  api.set({ types: linkSite(servers) })
+  await page.goto(hostUrl(servers, 'plain', { 'data-lang': 'ar' }, '#arghbox-add'))
+  const a = panel(page).locator('a.ty[data-type="region"]')
+  await expect(a.locator('.ic')).toHaveCSS('transform', /matrix\(-1,/)
+  const [icon, text] = await Promise.all([a.locator('.ic').boundingBox(), a.locator('bdi').boundingBox()])
+  expect(icon.x).toBeLessThan(text.x)
+})
